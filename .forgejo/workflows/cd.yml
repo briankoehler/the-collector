@@ -28,11 +28,14 @@ jobs:
 
       - name: Install Rust
         uses: https://github.com/dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
 
       - name: Install cargo-binstall
         uses: https://github.com/cargo-bins/cargo-binstall@v1.28.0
 
-      - name: Install Zig & cargo-zigbuild
+      - name: Install cargo-zigbuild
         run: cargo binstall -y cargo-zigbuild
 
       - name: Build binary
