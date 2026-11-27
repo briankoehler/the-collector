@@ -6,12 +6,15 @@ on:
       - '*'
 
 jobs:
-  release:
-    name: Release - ${{ matrix.target }}
+  build:
+    name: Build - ${{ matrix.target }}
 
     strategy:
       matrix:
-        target: [armv7-unknown-linux-gnueabihf, aarch64-unknown-linux-gnu]
+        target:
+          - armv7-unknown-linux-gnueabihf
+          - aarch64-unknown-linux-gnu
+          - x86_64-unknown-linux-gnu
 
     runs-on: homelab-ubuntu-24.04
 
@@ -54,9 +57,32 @@ jobs:
           tar -czvf release-assets/the-collector-${{ env.VERSION }}-${{ matrix.target }}.tar.gz \
             -C target/${{ matrix.target }}/release the-collector int-bot
 
+      - name: Upload artifact
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v3
+        with:
+          name: release-${{ matrix.target }}
+          path: release-assets/*
+
+  release:
+    name: Create release
+    needs: build
+    runs-on: homelab-ubuntu-24.04
+
+    steps:
+      - name: Download artifacts
+        uses: https://code.forgejo.org/forgejo/download-artifact@v3
+        with:
+          path: release-assets
+          # no `name:` -> downloads all artifacts, one subdirectory each
+
+      - name: Flatten artifacts
+        run: |
+          mkdir -p upload
+          find release-assets -type f -name '*.tar.gz' -exec mv {} upload/ \;
+
       - name: Create release
         uses: actions/forgejo-release@v2
         with:
           direction: upload
-          release-dir: release-assets
+          release-dir: upload
 
