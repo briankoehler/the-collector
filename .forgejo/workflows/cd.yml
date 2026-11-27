@@ -21,8 +21,7 @@ jobs:
 
       - name: Set environment
         run: |
-          VERSION=${{ forgejo.ref_name }}
-          echo "VERSION=${VERSION}" >> $FORGEJO_ENV
+          echo "VERSION=${{ forgejo.ref_name }}" >> $FORGEJO_ENV
 
       - name: Install Rust
         uses: https://github.com/dtolnay/rust-toolchain@stable
@@ -30,11 +29,11 @@ jobs:
       - name: Install cargo-binstall
         uses: https://github.com/cargo-bins/cargo-binstall@v1.28.0
 
-      - name: Install prebuilt cross
-        run: cargo binstall -y cross
+      - name: Install Zig & cargo-zigbuild
+        run: cargo binstall -y cargo-zigbuild ziglang
 
       - name: Build binary
-        run: cross build --target ${{ matrix.target }} --release
+        run: cargo zigbuild --target ${{ matrix.target }} --release
 
       - name: Package release archive
         run: |
