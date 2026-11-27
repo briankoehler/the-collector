@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM guild_following WHERE guild_id = $1 AND puuid = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e4c6d93f48bac6a504cfd4c8f4835e9a840a14cbd9d37afbb9975ba14a5397b5"
+}

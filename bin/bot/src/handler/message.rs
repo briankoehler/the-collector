@@ -41,11 +41,7 @@ impl MessageHandler {
             .context("Failed to get corresponding match")?;
 
         // Avoid sending messages for old games
-        if Utc::now()
-            .naive_utc()
-            .signed_duration_since(match_data.start_time)
-            > TimeDelta::hours(1)
-        {
+        if Utc::now().signed_duration_since(match_data.start_time) > TimeDelta::hours(1) {
             return Ok(());
         }
 

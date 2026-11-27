@@ -1,31 +1,31 @@
 {
-  "db_name": "SQLite",
+  "db_name": "PostgreSQL",
   "query": "SELECT * FROM summoner",
   "describe": {
     "columns": [
       {
-        "name": "puuid",
         "ordinal": 0,
+        "name": "puuid",
         "type_info": "Text"
       },
       {
-        "name": "game_name",
         "ordinal": 1,
+        "name": "game_name",
         "type_info": "Text"
       },
       {
-        "name": "tag",
         "ordinal": 2,
+        "name": "tag",
         "type_info": "Text"
       },
       {
-        "name": "create_time",
         "ordinal": 3,
-        "type_info": "Datetime"
+        "name": "create_time",
+        "type_info": "Timestamptz"
       }
     ],
     "parameters": {
-      "Right": 0
+      "Left": []
     },
     "nullable": [
       false,

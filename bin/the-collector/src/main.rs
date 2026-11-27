@@ -12,7 +12,7 @@ use riven::{
     RiotApi,
 };
 use std::sync::Arc;
-use the_collector_db::{DbHandler, SqlitePoolOptions};
+use the_collector_db::{DbHandler, PgPoolOptions};
 use the_collector_ipc::{r#pub::IpcPublisher, IPC_SUMMONER_MATCH_PATH};
 use tokio::sync::mpsc::unbounded_channel;
 use tracing::{debug, info};
@@ -38,7 +38,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Setup DB Client
     info!("Setting up DB client");
-    let pool = SqlitePoolOptions::new()
+    let pool = PgPoolOptions::new()
         .max_connections(5)
         .connect(&config.database_url)
         .await?;
@@ -112,7 +112,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .expect("Time fits"),
                 None => summoner.create_time,
             }
-            .and_utc()
             .timestamp();
 
             let query = GetMatchIdsQuery {

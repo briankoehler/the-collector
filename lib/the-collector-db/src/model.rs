@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
-use sqlx::{prelude::FromRow, types::chrono::NaiveDateTime};
+use serde_json::Value;
+use sqlx::prelude::FromRow;
+use sqlx::types::chrono::{DateTime, Utc};
 
 #[derive(Debug, FromRow, Serialize, Deserialize)]
 pub struct Guild {
@@ -12,19 +14,20 @@ pub struct Summoner {
     pub puuid: String,
     pub game_name: String,
     pub tag: String,
-    pub create_time: NaiveDateTime,
+    pub create_time: DateTime<Utc>,
 }
 
 #[derive(Debug, FromRow, Serialize, Deserialize)]
 pub struct Match {
     pub id: String,
-    pub start_time: NaiveDateTime,
+    pub start_time: DateTime<Utc>,
     pub duration: i64,
     pub queue_id: i64,
     pub game_version: String,
     pub game_mode: String,
     pub winning_team_id: i64,
     pub surrender: bool,
+    pub raw: Option<Value>,
 }
 
 #[derive(Debug, FromRow, Serialize, Deserialize)]
