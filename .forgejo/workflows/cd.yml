@@ -38,6 +38,11 @@ jobs:
       - name: Install cargo-zigbuild
         run: cargo binstall -y cargo-zigbuild
 
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y cmake make
+
       - name: Build binary
         run: cargo zigbuild --target ${{ matrix.target }} --release
 
