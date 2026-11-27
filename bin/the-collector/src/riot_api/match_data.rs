@@ -31,6 +31,7 @@ impl MatchDataRequester {
     }
 
     /// Fetch [`Match`] data from Riot API given a match ID.
+    #[allow(clippy::result_large_err)]
     async fn get_match(&self, match_id: &str) -> Result<Option<Match>, RiotApiError> {
         self.riot_api
             .match_v5()

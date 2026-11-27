@@ -163,8 +163,8 @@ impl DbHandler {
 
     /// Insert match data
     pub async fn insert_match(&self, data: &Match) -> Result<PgQueryResult, Error> {
-        let winning_team_id = get_winning_team(&data)?;
-        let surrender = get_surrender(&data)?;
+        let winning_team_id = get_winning_team(data)?;
+        let surrender = get_surrender(data)?;
 
         sqlx::query!("INSERT INTO match (id, start_time, duration, queue_id, game_version, game_mode, winning_team_id, surrender, raw)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",

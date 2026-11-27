@@ -42,6 +42,7 @@ impl MatchIdsRequester {
     }
 
     /// Get matches from Riot API given a [`GetMatchesQuery`].
+    #[allow(clippy::result_large_err)]
     async fn get_matches(&self, query: &GetMatchIdsQuery) -> Result<Vec<String>, RiotApiError> {
         self.riot_api
             .match_v5()
