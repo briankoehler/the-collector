@@ -9,15 +9,16 @@ rust = { version = "stable", components = "llvm-tools-preview" }
   "postgres",
   "rustls",
 ] }
+cmake = "3"
 
 [tasks.build]
 run = "cargo build"
 
 [tasks.fmt]
-run = "cargo fmt --all"
+run = ["cargo fmt --all", "mise fmt"]
 
 [tasks."fmt:check"]
-run = "cargo fmt --all -- --check"
+run = ["cargo fmt --all -- --check", "mise fmt --check"]
 
 [tasks.lint]
 run = "cargo clippy --all-targets --all-features -- -D warnings"
