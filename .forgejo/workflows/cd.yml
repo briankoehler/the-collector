@@ -23,6 +23,9 @@ jobs:
         run: |
           echo "VERSION=${{ forgejo.ref_name }}" >> $FORGEJO_ENV
 
+      - name: Install Zig
+        uses: https://codeberg.org/mlugg/setup-zig@v2
+
       - name: Install Rust
         uses: https://github.com/dtolnay/rust-toolchain@stable
 
@@ -30,7 +33,7 @@ jobs:
         uses: https://github.com/cargo-bins/cargo-binstall@v1.28.0
 
       - name: Install Zig & cargo-zigbuild
-        run: cargo binstall -y cargo-zigbuild ziglang
+        run: cargo binstall -y cargo-zigbuild
 
       - name: Build binary
         run: cargo zigbuild --target ${{ matrix.target }} --release
