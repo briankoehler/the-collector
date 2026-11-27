@@ -1,0 +1,45 @@
+[tool_alias]
+cargo-llvm-cov = "github:taiki-e/cargo-llvm-cov"
+
+[tools]
+cargo-nextest = "latest"
+cargo-llvm-cov = "latest"
+rust = { version = "stable", components = "llvm-tools-preview" }
+"cargo:sqlx-cli" = { version = "latest", default-features = false, features = [
+  "postgres",
+  "rustls",
+] }
+
+[tasks.build]
+run = "cargo build"
+
+[tasks.fmt]
+run = "cargo fmt --all"
+
+[tasks."fmt:check"]
+run = "cargo fmt --all -- --check"
+
+[tasks.lint]
+run = "cargo clippy --all-targets --all-features -- -D warnings"
+
+[tasks.test]
+run = "cargo nextest run"
+
+[tasks.cov]
+run = "cargo llvm-cov --all-features --workspace --html"
+
+[tasks."cov:open"]
+run = "cargo llvm-cov --all-features --workspace --html --open"
+
+[tasks."db:prepare"]
+description = "Regenerate offline SQLx query cache"
+run = "cargo sqlx prepare --workspace -- --all-targets"
+
+[tasks."db:check"]
+description = "Verify current .sqlx cache matches current queries"
+run = "cargo sqlx prepare --check --workspace -- --all-targets"
+
+# TODO: Add db:check once runner can reach DB
+[tasks.ci]
+depends = ["fmt:check", "lint", "test"]
+
