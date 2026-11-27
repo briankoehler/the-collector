@@ -25,7 +25,7 @@ jobs:
           echo "VERSION=${VERSION}" >> $FORGEJO_ENV
 
       - name: Install Rust
-        uses: https://github.com/dtolnay/rust-toolchain@v1
+        uses: https://github.com/dtolnay/rust-toolchain@stable
 
       - name: Install cargo-binstall
         uses: https://github.com/cargo-bins/cargo-binstall@v1.28.0
