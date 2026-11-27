@@ -28,7 +28,7 @@ jobs:
         uses: https://github.com/dtolnay/rust-toolchain@v1
 
       - name: Install cargo-binstall
-        uses: https://github.com/cargo-bins/cargo-binstall@v1
+        uses: https://github.com/cargo-bins/cargo-binstall@v1.28.0
 
       - name: Install prebuilt cross
         run: cargo binstall -y cross
