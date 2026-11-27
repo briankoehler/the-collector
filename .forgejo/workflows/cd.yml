@@ -1,0 +1,47 @@
+name: Continuous Deployment
+
+on:
+  push:
+    tags:
+      - '*'
+
+jobs:
+  release:
+    name: Release - ${{ matrix.target }}
+
+    strategy:
+      matrix:
+        target: [armv7-unknown-linux-gnueabihf, aarch64-unknown-linux-gnu]
+
+    runs-on: homelab-ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set environment
+        run: |
+          VERSION=${{ forgejo.ref_name }}
+          echo "VERSION=${VERSION}" >> $FORGEJO_ENV
+
+      - name: Build binary
+        uses: https://github.com/houseabsolute/actions-rust-cross@v1
+        with:
+          command: build
+          target: ${{ matrix.target }}
+          args: "--release"
+
+      - name: Package release archive
+        run: |
+          chmod +x target/${{ matrix.target }}/release/the-collector
+          chmod +x target/${{ matrix.target }}/release/int-bot
+          mkdir -p release-assets
+          tar -czvf release-assets/the-collector-${{ env.VERSION }}-${{ matrix.target }}.tar.gz \
+            -C target/${{ matrix.target }}/release the-collector int-bot
+
+      - name: Create release
+        uses: actions/forgejo-release@v2
+        with:
+          direction: upload
+          release-dir: release-assets
+
