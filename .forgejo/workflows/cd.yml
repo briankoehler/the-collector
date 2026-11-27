@@ -25,7 +25,7 @@ jobs:
           echo "VERSION=${VERSION}" >> $FORGEJO_ENV
 
       - name: Build binary
-        uses: https://github.com/houseabsolute/actions-rust-cross@v1
+        uses: https://github.com/houseabsolute/actions-rust-cross@v0
         with:
           command: build
           target: ${{ matrix.target }}
