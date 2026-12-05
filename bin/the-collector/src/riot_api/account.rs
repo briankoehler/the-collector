@@ -61,6 +61,8 @@ impl Publish for AccountRequester {
     #[tracing::instrument]
     async fn start(&self, publishing_channel: tokio::sync::mpsc::UnboundedSender<Self::Output>) {
         loop {
+            // Sleep to relieve CPU between iterations
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
             let mut lock = self.account_queue.lock().await;
             if let Some(user_data) = lock.pop_front() {
                 drop(lock);

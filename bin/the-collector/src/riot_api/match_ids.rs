@@ -92,6 +92,8 @@ impl Publish for MatchIdsRequester {
     #[tracing::instrument]
     async fn start(&self, publishing_channel: UnboundedSender<Self::Output>) {
         loop {
+            // Sleep to relieve CPU between iterations
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
             if let Err(e) = self.run(&publishing_channel).await {
                 error!("Error retrieving match data: {e:?}");
             }
