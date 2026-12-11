@@ -40,7 +40,6 @@ run = "cargo sqlx prepare --workspace -- --all-targets"
 description = "Verify current .sqlx cache matches current queries"
 run = "cargo sqlx prepare --check --workspace -- --all-targets"
 
-# TODO: Add db:check once runner can reach DB
 [tasks.ci]
-depends = ["fmt:check", "lint", "test"]
+depends = ["fmt:check", "lint", "db:check", "test"]
 

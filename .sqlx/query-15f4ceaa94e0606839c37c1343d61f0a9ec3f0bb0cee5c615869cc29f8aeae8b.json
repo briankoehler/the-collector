@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO guild_following (guild_id, puuid)\n         SELECT * FROM UNNEST($1::bigint[], $2::text[])",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "15f4ceaa94e0606839c37c1343d61f0a9ec3f0bb0cee5c615869cc29f8aeae8b"
+}

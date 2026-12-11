@@ -12,7 +12,13 @@ use riven::{
     RiotApi,
 };
 use std::sync::Arc;
-use the_collector_db::{DbHandler, PgPoolOptions};
+use the_collector_db::{
+    repo::{
+        r#match::MatchRepository, summoner::SummonerRepository,
+        summoner_match::SummonerMatchRepository,
+    },
+    PgPoolOptions,
+};
 use the_collector_ipc::{r#pub::IpcPublisher, IPC_SUMMONER_MATCH_PATH};
 use tokio::sync::mpsc::unbounded_channel;
 use tracing::{debug, info};
@@ -36,13 +42,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     info!("Setting up Riot API client");
     let riot_api = Arc::new(RiotApi::new(config.rgapi_key));
 
-    // Setup DB Client
+    // Setup DB Repositories
     info!("Setting up DB client");
     let pool = PgPoolOptions::new()
         .max_connections(5)
         .connect(&config.database_url)
         .await?;
-    let db_handler = Arc::new(DbHandler::new(pool));
+    let match_repo = MatchRepository::new(pool.clone());
+    let summoner_repo = SummonerRepository::new(pool.clone());
+    let summoner_match_repo = SummonerMatchRepository::new(pool.clone());
 
     // Setup Riot API channels
     info!("Setting up channels");
@@ -75,17 +83,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
 
     info!("Starting Handler tasks");
-    let account_handler = AccountHandler::new(db_handler.clone(), account_rx);
+    let account_handler = AccountHandler::new(summoner_repo.clone(), account_rx);
     tokio::task::spawn(account_handler.start());
 
     let match_data_handler = MatchDataHandler::new(
-        db_handler.clone(),
+        match_repo.clone(),
+        summoner_repo.clone(),
+        summoner_match_repo.clone(),
         match_rx,
         IpcPublisher::new(IPC_SUMMONER_MATCH_PATH)?,
     );
     tokio::task::spawn(match_data_handler.start());
 
-    let match_ids_handler = MatchIdsHandler::new(db_handler.clone(), matches_rx, match_requester);
+    let match_ids_handler = MatchIdsHandler::new(match_repo.clone(), matches_rx, match_requester);
     tokio::task::spawn(match_ids_handler.start());
 
     info!("Starting main loop");
@@ -96,16 +106,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Start with looping summoners, because that's what we're using to query
         // the API. If we started with guilds or followings, we might end up sending
         // duplicate requests (or have to implement logic to avoid duplicates)
-        let summoners = db_handler.get_summoners().await?;
+        let summoners = summoner_repo.get_all().await?;
         for summoner in summoners {
             // If we have a latest match to use, use that to determine when to query from.
             // Otherwise, use the time of the summoner being added to the database. This
             // avoids the workaround used for a long time in which the last match prior to
             // the summoner being added to the database had to be added and processed first.
-            let start_time = match db_handler
-                .get_summoner_latest_match(&summoner.puuid)
-                .await?
-            {
+            let start_time = match match_repo.get_latest_for_puuid(&summoner.puuid).await? {
                 Some(latest_match) => latest_match
                     .start_time
                     .checked_add_signed(TimeDelta::milliseconds(latest_match.duration))

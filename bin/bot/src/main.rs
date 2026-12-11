@@ -8,12 +8,18 @@ use message::MessageBuilder;
 use poise::serenity_prelude::{Client, GatewayIntents};
 use poise::{Framework, FrameworkOptions};
 use riven::RiotApi;
-use std::sync::Arc;
-use the_collector_db::{DbHandler, PgPoolOptions};
+use the_collector_db::repo::guild::GuildRepository;
+use the_collector_db::repo::guild_following::GuildFollowingRepository;
+use the_collector_db::repo::r#match::MatchRepository;
+use the_collector_db::repo::summoner::SummonerRepository;
+use the_collector_db::repo::summoner_match::SummonerMatchRepository;
+use the_collector_db::PgPoolOptions;
 use the_collector_ipc::{sub::IpcSubscriber, IPC_SUMMONER_MATCH_PATH};
 use tokio::sync::Mutex;
 use tracing::info;
 use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+
+use crate::command::DataRepository;
 
 mod command;
 mod config;
@@ -36,13 +42,23 @@ async fn main() -> anyhow::Result<()> {
         .connect(&config.database_url)
         .await
         .context("Failed to connect to database")?;
-    let db_handler = Arc::new(DbHandler::new(pool));
+    let guild_repo = GuildRepository::new(pool.clone());
+    let guild_following_repo = GuildFollowingRepository::new(pool.clone());
+    let match_repo = MatchRepository::new(pool.clone());
+    let summoner_repo = SummonerRepository::new(pool.clone());
+    let summoner_match_repo = SummonerMatchRepository::new(pool.clone());
 
     // Setup Riot API
     info!("Setting up Riot API client");
     let riot_api = RiotApi::new(config.rgapi_key);
 
-    let db_handler_clone = db_handler.clone();
+    let data_repo = DataRepository {
+        summoner_repo: summoner_repo.clone(),
+        summoner_match_repo: summoner_match_repo.clone(),
+        guild_repo: guild_repo.clone(),
+        guild_following_repo: guild_following_repo.clone(),
+        match_repo: match_repo.clone(),
+    };
     let framework = Framework::builder()
         .options(FrameworkOptions {
             commands: vec![
@@ -61,7 +77,7 @@ async fn main() -> anyhow::Result<()> {
             Box::pin(async move {
                 poise::builtins::register_globally(ctx, &framework.options().commands).await?;
                 Ok(Data {
-                    db_handler: db_handler_clone,
+                    data_repo,
                     data_dragon: Mutex::new(DataDragon::new()),
                     riot_api,
                 })
@@ -73,13 +89,16 @@ async fn main() -> anyhow::Result<()> {
     let mut client = Client::builder(config.discord_token, GatewayIntents::all())
         .framework(framework)
         .event_handler(BotHandler {
-            db_handler: db_handler.clone(),
+            guild_repo: guild_repo.clone(),
         })
         .await
         .context("Failed to create client")?;
 
     let summoner_match_handler = MessageHandler {
-        db_handler: db_handler.clone(),
+        summoner_repo,
+        summoner_match_repo,
+        guild_repo: guild_repo.clone(),
+        match_repo,
         subscriber: IpcSubscriber::new(IPC_SUMMONER_MATCH_PATH)?,
         evaluator: config.match_stats_evaluator,
         message_builder: MessageBuilder::new(config.message_templates_path).await?,

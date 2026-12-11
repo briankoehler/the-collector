@@ -13,8 +13,9 @@ pub async fn unfollow(
 
     let Some(summoner) = ctx
         .data()
-        .db_handler
-        .get_summoner_by_name(&name, &tag)
+        .data_repo
+        .summoner_repo
+        .get_by_name(&name, &tag)
         .await?
     else {
         let message = format!("No summoner being followed with name {name}#{tag}");
@@ -22,8 +23,9 @@ pub async fn unfollow(
         return Ok(());
     };
     ctx.data()
-        .db_handler
-        .delete_guild_following(guild_id.into(), &summoner.puuid)
+        .data_repo
+        .guild_following_repo
+        .delete(guild_id, &summoner.puuid)
         .await?;
 
     let message = format!("Stopped following {}#{}.", summoner.game_name, summoner.tag);

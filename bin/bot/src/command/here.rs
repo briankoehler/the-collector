@@ -9,8 +9,9 @@ pub async fn here(ctx: poise::Context<'_, Data, CommandError>) -> Result<(), Com
 
     let channel_id = ctx.channel_id();
     ctx.data()
-        .db_handler
-        .update_channel(guild_id.into(), Some(channel_id.into()))
+        .data_repo
+        .guild_repo
+        .update_channel(guild_id, Some::<i64>(channel_id.into()))
         .await?;
 
     let message = format!(

@@ -2,7 +2,7 @@ use crate::riot_api::match_data::MatchDataRequester;
 use crate::riot_api::Publish;
 use circular_queue::CircularQueue;
 use std::sync::Arc;
-use the_collector_db::DbHandler;
+use the_collector_db::repo::r#match::MatchRepository;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tracing::{debug, error};
 
@@ -10,7 +10,7 @@ const CACHE_SIZE: usize = 100;
 
 #[derive(Debug)]
 pub struct MatchIdsHandler<P: Publish> {
-    db_conn: Arc<DbHandler>,
+    match_repo: MatchRepository,
     rx_channel: UnboundedReceiver<Vec<String>>,
     output: Arc<P>,
     // TODO: Consider removing the cache
@@ -19,13 +19,13 @@ pub struct MatchIdsHandler<P: Publish> {
 
 impl<P: Publish> MatchIdsHandler<P> {
     pub fn new(
-        db_conn: Arc<DbHandler>,
+        match_repo: MatchRepository,
         rx_channel: UnboundedReceiver<Vec<String>>,
         output: Arc<P>,
     ) -> Self {
         let cache = CircularQueue::with_capacity(CACHE_SIZE);
         Self {
-            db_conn,
+            match_repo,
             rx_channel,
             output,
             cache,
@@ -46,7 +46,7 @@ impl MatchIdsHandler<MatchDataRequester> {
                 .expect("Receiving channel closed unexpectedly");
             debug!("Received Matches data: {data:?}");
 
-            let Ok(matches) = self.db_conn.get_matches(&data).await else {
+            let Ok(matches) = self.match_repo.get_by_ids(&data).await else {
                 error!("Error getting existing match entries");
                 continue;
             };

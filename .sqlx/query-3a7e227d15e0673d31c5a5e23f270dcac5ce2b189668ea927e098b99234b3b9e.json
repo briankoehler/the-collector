@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT guild.* FROM guild_following INNER JOIN guild ON guild.id = guild_following.guild_id WHERE guild_following.puuid = $1",
+  "query": "SELECT * FROM guild WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -16,7 +16,7 @@
     ],
     "parameters": {
       "Left": [
-        "Text"
+        "Int8"
       ]
     },
     "nullable": [
@@ -24,5 +24,5 @@
       true
     ]
   },
-  "hash": "9c82ac968d976a28bf0cfcb9251ec037247f4484c298b5d3dcd5d143fbd1c7ff"
+  "hash": "3a7e227d15e0673d31c5a5e23f270dcac5ce2b189668ea927e098b99234b3b9e"
 }

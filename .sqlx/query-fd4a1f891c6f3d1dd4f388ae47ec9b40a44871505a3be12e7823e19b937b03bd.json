@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO summoner (puuid, game_name, tag, create_time)\n            VALUES ($1, $2, $3, $4)\n            ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fd4a1f891c6f3d1dd4f388ae47ec9b40a44871505a3be12e7823e19b937b03bd"
+}

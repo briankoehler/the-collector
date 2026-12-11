@@ -1,0 +1,26 @@
+use sqlx::postgres::PgQueryResult;
+
+pub mod guild;
+pub mod guild_following;
+pub mod r#match;
+pub mod summoner;
+pub mod summoner_match;
+
+#[derive(Debug)]
+pub struct QueryResult {
+    pub rows_affected: u64,
+}
+
+impl From<PgQueryResult> for QueryResult {
+    fn from(value: PgQueryResult) -> Self {
+        Self {
+            rows_affected: value.rows_affected(),
+        }
+    }
+}
+
+impl QueryResult {
+    pub fn affected(&self) -> bool {
+        self.rows_affected != 0
+    }
+}

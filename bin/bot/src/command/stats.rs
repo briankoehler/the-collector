@@ -10,14 +10,15 @@ pub async fn stats(
     #[description = "Summoner Name"] name: String,
     #[description = "Summoner Tag"] tag: String,
 ) -> Result<(), CommandError> {
-    let db_handler = &ctx.data().db_handler;
-
-    let stats_data = db_handler
-        .get_summoner_stats(&name, &tag)
+    let stats_data = &ctx
+        .data()
+        .data_repo
+        .summoner_repo
+        .get_stats(name, tag)
         .await?
         .context("No data for **{name}#{tag}** found.")?;
 
-    let message = create_message(&stats_data);
+    let message = create_message(stats_data);
     ctx.reply(message).await?;
     Ok(())
 }

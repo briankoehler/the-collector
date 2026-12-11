@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO summoner (puuid, game_name, tag, create_time)\n         SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::timestamptz[])",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TimestamptzArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4f05b604ad74d9c7b59a6d5f86df7310fa59124c8170f04b26a80f57e4f8a24f"
+}

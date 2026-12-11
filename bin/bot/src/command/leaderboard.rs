@@ -6,7 +6,7 @@ use crate::{
     ddragon::GameVersion,
 };
 
-const DEFAULT_LEADERBOARD_SIZE: usize = 10;
+const DEFAULT_LEADERBOARD_SIZE: i64 = 10;
 
 // TODO: Support optionally specified leaderboard size
 /// Displays a leaderboard of the top ints
@@ -23,8 +23,15 @@ pub async fn leaderboard(
     // Get leaderboard data from the database
     let leaderboard_data = ctx
         .data()
-        .db_handler
-        .get_leaderboard(guild_id.into(), count.unwrap_or(DEFAULT_LEADERBOARD_SIZE))
+        .data_repo
+        .summoner_match_repo
+        .get_leaderboard(
+            guild_id,
+            count
+                .map(TryInto::try_into)
+                .and_then(Result::ok)
+                .unwrap_or(DEFAULT_LEADERBOARD_SIZE),
+        )
         .await?;
 
     if leaderboard_data.is_empty() {
@@ -40,14 +47,16 @@ pub async fn leaderboard(
         // TODO: Get summoner and match data in same query
         let summoner = ctx
             .data()
-            .db_handler
-            .get_summoner(&summoner_match.puuid)
+            .data_repo
+            .summoner_repo
+            .get(&summoner_match.puuid)
             .await?
             .context("No summoner found with matching PUUID")?;
         let match_info = ctx
             .data()
-            .db_handler
-            .get_match(&summoner_match.match_id)
+            .data_repo
+            .match_repo
+            .get(&summoner_match.match_id)
             .await?
             .context("No match found with matching ID")?;
 

@@ -1,4 +1,5 @@
 use anyhow::Context as _;
+use the_collector_db::model;
 
 use crate::command::{CommandError, Data};
 
@@ -27,8 +28,9 @@ pub async fn follow(
     // TODO: Refactor this to be more efficient and robust
     let following = ctx
         .data()
-        .db_handler
-        .get_guild_follows(guild_id.into())
+        .data_repo
+        .guild_following_repo
+        .get_by_guild_id(guild_id)
         .await?;
     if following
         .iter()
@@ -40,12 +42,22 @@ pub async fn follow(
     }
 
     ctx.data()
-        .db_handler
-        .insert_summoner(account.clone())
+        .data_repo
+        .summoner_repo
+        .insert(&model::Summoner {
+            puuid: account.puuid.clone(),
+            game_name: account.game_name.context("No game name found")?,
+            tag: account.tag_line.context("No tag line found")?,
+            create_time: chrono::Utc::now(),
+        })
         .await?;
     ctx.data()
-        .db_handler
-        .insert_guild_following(guild_id.into(), &account.puuid)
+        .data_repo
+        .guild_following_repo
+        .insert(&model::GuildFollowing {
+            guild_id: guild_id.into(),
+            puuid: account.puuid,
+        })
         .await?;
 
     // TODO: Use name from API to have correct casing

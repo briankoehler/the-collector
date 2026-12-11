@@ -8,14 +8,52 @@ on:
 jobs:
   ci:
     runs-on: homelab-ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:15.19
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres 
+          POSTGRES_DB: template1
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d template1"
+          --health-interval 2s
+          --health-retries 30
+
+    env:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: template1
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PLAN_HOST: postgres
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres
+      SQLX_OFFLINE: "true"
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout DB schema package
+        uses: actions/checkout@v4
+        with:
+          repository: brian/the-collector-pgschema
+          ref: main
+          path: the-collector-pgschema
+
       - uses: https://github.com/jdx/mise-action@v5
         with:
           cache: false
+
+      - name: Apply schema to template1
+        working-directory: the-collector-pgschema
+        run: mise run deploy
+
+      - name: Apply schema to postgres
+        working-directory: the-collector-pgschema
+        env:
+          PGDATABASE: postgres
+        run: mise run deploy
 
       - run: mise run ci
 

@@ -3,13 +3,13 @@ use serde_json::Value;
 use sqlx::prelude::FromRow;
 use sqlx::types::chrono::{DateTime, Utc};
 
-#[derive(Debug, FromRow, Serialize, Deserialize)]
+#[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Guild {
     pub id: i64,
     pub channel_id: Option<i64>,
 }
 
-#[derive(Debug, FromRow, Serialize, Deserialize)]
+#[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Summoner {
     pub puuid: String,
     pub game_name: String,
@@ -17,7 +17,7 @@ pub struct Summoner {
     pub create_time: DateTime<Utc>,
 }
 
-#[derive(Debug, FromRow, Serialize, Deserialize)]
+#[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub struct Match {
     pub id: String,
     pub start_time: DateTime<Utc>,
@@ -30,13 +30,13 @@ pub struct Match {
     pub raw: Option<Value>,
 }
 
-#[derive(Debug, FromRow, Serialize, Deserialize)]
+#[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GuildFollowing {
     pub guild_id: i64,
     pub puuid: String,
 }
 
-#[derive(Debug, FromRow, Serialize, Deserialize)]
+#[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SummonerMatch {
     pub puuid: String,
     pub match_id: String,

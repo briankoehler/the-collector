@@ -3,13 +3,19 @@ use anyhow::Context as _;
 use chrono::{TimeDelta, Utc};
 use poise::serenity_prelude::Http;
 use std::sync::Arc;
-use the_collector_db::DbHandler;
+use the_collector_db::model;
+use the_collector_db::repo::guild::GuildRepository;
+use the_collector_db::repo::r#match::MatchRepository;
+use the_collector_db::repo::summoner::SummonerRepository;
+use the_collector_db::repo::summoner_match::SummonerMatchRepository;
 use the_collector_ipc::{sub::IpcSubscriber, SummonerMatchQuery};
 use tracing::{debug, error};
 
-#[derive(Debug)]
 pub struct MessageHandler {
-    pub db_handler: Arc<DbHandler>,
+    pub summoner_match_repo: SummonerMatchRepository,
+    pub match_repo: MatchRepository,
+    pub summoner_repo: SummonerRepository,
+    pub guild_repo: GuildRepository,
     pub subscriber: IpcSubscriber<SummonerMatchQuery>,
     pub evaluator: MatchStatsEvaluator,
     pub message_builder: MessageBuilder,
@@ -30,13 +36,13 @@ impl MessageHandler {
         debug!("Got summoner match query: {summoner_match_query:?}");
 
         let summoner_match = self
-            .db_handler
-            .get_summoner_match(&summoner_match_query.puuid, &summoner_match_query.match_id)
+            .summoner_match_repo
+            .get(&summoner_match_query.puuid, &summoner_match_query.match_id)
             .await?
             .context("Failed to get summoner match from {summoner_match_query:?}")?;
         let match_data = self
-            .db_handler
-            .get_match(&summoner_match.match_id)
+            .match_repo
+            .get(&summoner_match.match_id)
             .await?
             .context("Failed to get corresponding match")?;
 
@@ -53,17 +59,16 @@ impl MessageHandler {
             summoner_match.puuid, summoner_match.match_id
         );
 
-        let summoner = self
-            .db_handler
-            .get_summoner(&summoner_match.puuid)
-            .await?
-            .context("No summoner with PUUID found in database")?;
+        let summoner: Option<model::Summoner> =
+            self.summoner_repo.get(&summoner_match.puuid).await?;
+        let summoner: model::Summoner =
+            summoner.context("No summoner with PUUID found in database")?;
         let message = self
             .message_builder
             .build_message(&summoner_match, &summoner);
         let followers = self
-            .db_handler
-            .get_following_guilds(&summoner_match.puuid)
+            .guild_repo
+            .get_followers_of_puuid(&summoner_match.puuid)
             .await?;
 
         debug!("Sending a message to {} guilds", followers.len());

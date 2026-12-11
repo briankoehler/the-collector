@@ -1,19 +1,19 @@
 use riven::models::account_v1::Account;
-use std::sync::Arc;
-use the_collector_db::DbHandler;
+use the_collector_db::model;
+use the_collector_db::repo::summoner::SummonerRepository;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tracing::{debug, error};
 
 #[derive(Debug)]
 pub struct AccountHandler {
-    db_conn: Arc<DbHandler>,
+    summoner_repo: SummonerRepository,
     rx_channel: UnboundedReceiver<Account>,
 }
 
 impl AccountHandler {
-    pub fn new(db_conn: Arc<DbHandler>, rx_channel: UnboundedReceiver<Account>) -> Self {
+    pub fn new(summoner_repo: SummonerRepository, rx_channel: UnboundedReceiver<Account>) -> Self {
         Self {
-            db_conn,
+            summoner_repo,
             rx_channel,
         }
     }
@@ -23,14 +23,33 @@ impl AccountHandler {
     #[tracing::instrument]
     pub async fn start(mut self) {
         loop {
-            let data = self
+            let account = self
                 .rx_channel
                 .recv()
                 .await
                 .expect("Receiving channel closed unexpectedly");
-            debug!("Received Account data: {data:?}");
+            debug!("Received Account data: {account:?}");
 
-            if let Err(e) = self.db_conn.insert_summoner(data).await {
+            let puuid = account.puuid;
+            let Some(game_name) = account.game_name else {
+                error!("Failed to get game name for {puuid}");
+                continue;
+            };
+            let Some(tag) = account.tag_line else {
+                error!("Failed to get tag line for {puuid}");
+                continue;
+            };
+
+            if let Err(e) = self
+                .summoner_repo
+                .insert(&model::Summoner {
+                    puuid,
+                    game_name,
+                    tag,
+                    create_time: chrono::Utc::now(),
+                })
+                .await
+            {
                 error!("Failed to insert summoner to database: {e:?}");
             }
         }

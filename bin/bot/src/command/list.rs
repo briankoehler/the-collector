@@ -11,8 +11,9 @@ pub async fn list(ctx: poise::Context<'_, Data, CommandError>) -> Result<(), Com
     // Get raw data from DB
     let followed_data = ctx
         .data()
-        .db_handler
-        .get_guild_follows(guild_id.into())
+        .data_repo
+        .guild_following_repo
+        .get_by_guild_id(guild_id)
         .await?;
 
     if followed_data.is_empty() {
@@ -26,8 +27,9 @@ pub async fn list(ctx: poise::Context<'_, Data, CommandError>) -> Result<(), Com
     let lines = tokio_stream::iter(followed_data).then(|guild_following| async move {
         let summoner = ctx
             .data()
-            .db_handler
-            .get_summoner(&guild_following.puuid)
+            .data_repo
+            .summoner_repo
+            .get(&guild_following.puuid)
             .await?
             .context("Failed to get summoner matching PUUID from database")?;
         let summoner_name = format!("{}#{}", summoner.game_name, summoner.tag);
