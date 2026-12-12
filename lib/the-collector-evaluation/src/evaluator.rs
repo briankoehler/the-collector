@@ -28,7 +28,10 @@ impl MatchEvaluator {
         let role = match_stats.position.as_deref().unwrap_or_default().into();
         let kda = self.kda_weights[&role].calculate_weighted_kda(match_stats);
 
-        if kda > self.kda_threshold {
+        let is_remake =
+            match_data.info.end_of_game_result.as_deref() == Some("Abort_TooFewPlayers");
+    
+        if kda > self.kda_threshold || is_remake {
             return Evaluation {
                 level: &IntLevel::Not,
             };
