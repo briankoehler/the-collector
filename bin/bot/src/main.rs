@@ -1,7 +1,10 @@
+use std::time::Duration;
+
 use anyhow::Context as _;
 use command::Data;
 use config::Config;
 use ddragon::DataDragon;
+use governor::{Quota, RateLimiter};
 use handler::bot::BotHandler;
 use handler::message::MessageHandler;
 use message::MessageBuilder;
@@ -73,13 +76,21 @@ async fn main() -> anyhow::Result<()> {
             ],
             ..Default::default()
         })
-        .setup(|ctx, _ready, framework| {
+        .setup(move |ctx, _ready, framework| {
             Box::pin(async move {
                 poise::builtins::register_globally(ctx, &framework.options().commands).await?;
                 Ok(Data {
                     data_repo,
                     data_dragon: Mutex::new(DataDragon::new()),
                     riot_api,
+                    rate_limiter: config.rate_limit_config.map(|config| {
+                        RateLimiter::keyed(
+                            Quota::with_period(Duration::from_secs(config.period_secs.into()))
+                                .expect("Duration is non-zero")
+                                .allow_burst(config.burst_limit),
+                        )
+                    }),
+                    follow_limit: config.follow_limit,
                 })
             })
         })

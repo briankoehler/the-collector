@@ -1,5 +1,6 @@
 use crate::evaluator::MatchStatsEvaluator;
 use serde::Deserialize;
+use std::num::{NonZeroU32, NonZeroU64};
 use std::path::{Path, PathBuf};
 use tokio::fs::read_to_string;
 
@@ -11,6 +12,14 @@ pub struct Config {
     pub message_templates_path: PathBuf,
     // TODO: Consider making this also a path
     pub match_stats_evaluator: MatchStatsEvaluator,
+    pub rate_limit_config: Option<RateLimitConfig>,
+    pub follow_limit: Option<NonZeroU64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RateLimitConfig {
+    pub period_secs: NonZeroU64,
+    pub burst_limit: NonZeroU32,
 }
 
 impl Config {

@@ -41,6 +41,16 @@ pub async fn follow(
         return Ok(());
     }
 
+    if let Some(follow_limit) = ctx.data().follow_limit {
+        let limit_met =
+            u64::try_from(following.len()).map_or(true, |len| len >= follow_limit.get());
+        if limit_met {
+            let message = format!("Follow limit already met: {follow_limit}");
+            ctx.reply(message).await?;
+            return Ok(());
+        }
+    }
+
     ctx.data()
         .data_repo
         .summoner_repo

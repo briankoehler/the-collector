@@ -3,14 +3,14 @@ use poise::CreateReply;
 use tokio_stream::StreamExt as _;
 
 use crate::{
-    command::{CommandError, Data},
+    command::{check_rate_limit, CommandError, Data},
     ddragon::GameVersion,
 };
 
 const DEFAULT_LEADERBOARD_SIZE: i64 = 10;
 
 /// Displays a leaderboard of the top ints
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, check = "check_rate_limit")]
 pub async fn leaderboard(
     ctx: poise::Context<'_, Data, CommandError>,
     #[description = "Leaderboard size to view"]
@@ -105,10 +105,7 @@ pub async fn leaderboard(
     }
 
     // Send the message
-    let reply = CreateReply::default()
-        .content(message)
-        .reply(true)
-        .ephemeral(ephemeral);
+    let reply = CreateReply::default().content(message).ephemeral(ephemeral);
     ctx.send(reply).await?;
     Ok(())
 }

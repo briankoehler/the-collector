@@ -24,12 +24,17 @@ use the_collector_db::repo::summoner::SummonerRepository;
 use the_collector_db::repo::summoner_match::SummonerMatchRepository;
 
 use chrono::TimeDelta;
+use governor::clock::{Clock, DefaultClock};
+use governor::DefaultKeyedRateLimiter;
+use poise::serenity_prelude::UserId;
+use poise::Context;
 use riven::RiotApi;
 use tokio::sync::Mutex;
 
 use crate::ddragon::DataDragon;
 
 use std::fmt;
+use std::num::NonZeroU64;
 
 pub(crate) type CommandError = Box<dyn std::error::Error + Send + Sync>;
 
@@ -45,6 +50,29 @@ pub(crate) struct Data {
     pub data_repo: DataRepository,
     pub riot_api: RiotApi,
     pub data_dragon: Mutex<DataDragon>,
+    pub rate_limiter: Option<DefaultKeyedRateLimiter<UserId>>,
+    pub follow_limit: Option<NonZeroU64>,
+}
+
+pub(crate) async fn check_rate_limit(
+    ctx: Context<'_, Data, CommandError>,
+) -> Result<bool, CommandError> {
+    let Some(rate_limiter) = &ctx.data().rate_limiter else {
+        return Ok(true);
+    };
+
+    if let Err(not_until) = rate_limiter.check_key(&ctx.author().id) {
+        let wait = not_until.wait_time_from(DefaultClock::default().now());
+        let reply = poise::CreateReply::default()
+            .content(format!(
+                "Rate limited. Try again in {:.1}s",
+                wait.as_secs_f32()
+            ))
+            .ephemeral(true);
+        ctx.send(reply).await?;
+        return Ok(false);
+    }
+    Ok(true)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

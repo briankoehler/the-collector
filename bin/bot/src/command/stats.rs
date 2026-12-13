@@ -1,4 +1,4 @@
-use crate::command::{CommandError, Data, PrettyDuration};
+use crate::command::{check_rate_limit, CommandError, Data, PrettyDuration};
 use anyhow::Context;
 use chrono::TimeDelta;
 use indoc::formatdoc;
@@ -6,7 +6,7 @@ use poise::CreateReply;
 use the_collector_db::model::SummonerAggregateStats;
 
 /// Display statistics of the provided summoner
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, check = "check_rate_limit")]
 pub async fn stats(
     ctx: poise::Context<'_, Data, CommandError>,
     #[description = "Summoner Name"] name: String,
@@ -30,10 +30,7 @@ pub async fn stats(
         .with_context(|| format!("No data for **{name}#{tag}** found."))?;
 
     let message = create_message(stats_data)?;
-    let reply = CreateReply::default()
-        .content(message)
-        .reply(true)
-        .ephemeral(ephemeral);
+    let reply = CreateReply::default().content(message).ephemeral(ephemeral);
     ctx.send(reply).await?;
     Ok(())
 }

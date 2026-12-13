@@ -26,5 +26,8 @@ openssl = { version = "0.10", features = ["vendored"] }
 toml = "0.8.19"
 chrono = "0.4.46"
 indoc = "2.0.5"
+governor = "0.10.4"
+
+[dev-dependencies]
 rstest = "0.29.1"
 
