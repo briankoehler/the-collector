@@ -39,6 +39,9 @@ pub struct MatchStatsEvaluator {
 impl MatchStatsEvaluator {
     pub fn is_int(&self, match_stats: &SummonerMatch, _match_data: &Match) -> bool {
         // Don't send a message for insignificant scoreline
+        if match_stats.deaths == 0 {
+            return false;
+        }
         if match_stats.deaths <= 4 && match_stats.kills >= 1 {
             return false;
         }
