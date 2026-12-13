@@ -1,5 +1,6 @@
-use crate::command::{CommandError, Data};
+use crate::command::{CommandError, Data, PrettyDuration};
 use anyhow::Context;
+use chrono::TimeDelta;
 use indoc::formatdoc;
 use the_collector_db::model::SummonerAggregateStats;
 
@@ -14,46 +15,49 @@ pub async fn stats(
         .data()
         .data_repo
         .summoner_repo
-        .get_stats(name, tag)
+        .get_stats(&name, &tag)
         .await?
-        .context("No data for **{name}#{tag}** found.")?;
+        .with_context(|| format!("No data for **{name}#{tag}** found."))?;
 
-    let message = create_message(stats_data);
+    let message = create_message(stats_data)?;
     ctx.reply(message).await?;
     Ok(())
 }
 
-fn create_message(data: &SummonerAggregateStats) -> String {
-    let total_minutes = data.total_duration as f64 / 60.0 / 1000.0;
-    let total_time_dead = data.total_time_dead as f64 / 60.0;
+fn create_message(data: &SummonerAggregateStats) -> anyhow::Result<String> {
+    let total_playtime = PrettyDuration(
+        TimeDelta::try_milliseconds(data.total_duration)
+            .context("Failed to parse total playtime")?,
+    );
+    let total_time_dead = PrettyDuration(
+        TimeDelta::try_seconds(data.total_time_dead).context("Failed to parse total time dead")?,
+    );
 
-    // TODO: Standardize duration displays
-
-    formatdoc! {"
+    Ok(formatdoc! {"
         **{game_name}#{tag_line} Stats**
  
         **Total Matches:** {matches}
-        **Total Playtime:** {playtime} minutes
-        **Total Time Spent Dead:** {total_dead:.2} minutes
+        **Total Playtime:** {playtime}
+        **Total Time Spent Dead:** {total_dead}
 
         **Total Kills:** {kills}
         **Total Deaths:** {deaths}
         **Total Assists:** {assists}
 
-        **Minutes per Death:** {death_rate:.2} minutes
+        **Minutes per Death:** {death_rate:.2}
         **Percentage Time Spend Dead:** {dead_percent:.2}%
         ",
         game_name = data.game_name,
         tag_line = data.tag,
         matches = data.num_matches,
-        playtime = total_minutes,
+        playtime = total_playtime,
         total_dead = total_time_dead,
         kills = data.kills,
         deaths = data.deaths,
         assists = data.assists,
-        death_rate = total_minutes / data.deaths as f64,
-        dead_percent = (total_time_dead / total_minutes) * 100.0,
-    }
+        death_rate = total_playtime.0.num_minutes() as f64 / data.deaths as f64,
+        dead_percent = (total_time_dead.0.as_seconds_f64() / total_playtime.0.as_seconds_f64()) * 100.0,
+    })
 }
 
 #[cfg(test)]
@@ -74,22 +78,22 @@ mod tests {
             total_time_dead: 5000,
         };
 
-        let message = create_message(&input_data);
+        let message = create_message(&input_data).expect("Successful message creation");
         let mut lines = message.lines();
         assert_eq!(lines.next().unwrap(), "**riot#games Stats**");
         assert_eq!(lines.next().unwrap(), "");
         assert_eq!(lines.next().unwrap(), "**Total Matches:** 200");
-        assert_eq!(lines.next().unwrap(), "**Total Playtime:** 250 minutes");
+        assert_eq!(lines.next().unwrap(), "**Total Playtime:** 4h 10m");
         assert_eq!(
             lines.next().unwrap(),
-            "**Total Time Spent Dead:** 83.33 minutes"
+            "**Total Time Spent Dead:** 1h 23m 20s"
         );
         assert_eq!(lines.next().unwrap(), "");
         assert_eq!(lines.next().unwrap(), "**Total Kills:** 900");
         assert_eq!(lines.next().unwrap(), "**Total Deaths:** 560");
         assert_eq!(lines.next().unwrap(), "**Total Assists:** 1300");
         assert_eq!(lines.next().unwrap(), "");
-        assert_eq!(lines.next().unwrap(), "**Minutes per Death:** 0.45 minutes");
+        assert_eq!(lines.next().unwrap(), "**Minutes per Death:** 0.45");
         assert_eq!(
             lines.next().unwrap(),
             "**Percentage Time Spend Dead:** 33.33%"
