@@ -1,4 +1,5 @@
 use anyhow::Context as _;
+use poise::CreateReply;
 use tokio_stream::StreamExt as _;
 
 use crate::{
@@ -8,7 +9,6 @@ use crate::{
 
 const DEFAULT_LEADERBOARD_SIZE: i64 = 10;
 
-// TODO: Support optionally specified leaderboard size
 /// Displays a leaderboard of the top ints
 #[poise::command(slash_command, guild_only)]
 pub async fn leaderboard(
@@ -16,9 +16,16 @@ pub async fn leaderboard(
     #[description = "Leaderboard size to view"]
     #[max = 20]
     count: Option<usize>,
+    #[description = "Share to channel; defaults false"] share: Option<bool>,
 ) -> Result<(), CommandError> {
     let guild_id = ctx.guild_id().context("Trying to get guild ID")?;
-    ctx.defer().await?;
+
+    let ephemeral = share.unwrap_or(true);
+    if ephemeral {
+        ctx.defer_ephemeral().await?;
+    } else {
+        ctx.defer().await?;
+    }
 
     // Get leaderboard data from the database
     let leaderboard_data = ctx
@@ -98,6 +105,10 @@ pub async fn leaderboard(
     }
 
     // Send the message
-    ctx.reply(message).await?;
+    let reply = CreateReply::default()
+        .content(message)
+        .reply(true)
+        .ephemeral(ephemeral);
+    ctx.send(reply).await?;
     Ok(())
 }

@@ -2,6 +2,7 @@ use crate::command::{CommandError, Data, PrettyDuration};
 use anyhow::Context;
 use chrono::TimeDelta;
 use indoc::formatdoc;
+use poise::CreateReply;
 use the_collector_db::model::SummonerAggregateStats;
 
 /// Display statistics of the provided summoner
@@ -10,7 +11,16 @@ pub async fn stats(
     ctx: poise::Context<'_, Data, CommandError>,
     #[description = "Summoner Name"] name: String,
     #[description = "Summoner Tag"] tag: String,
+    #[description = "Share to channel; defaults false"] share: Option<bool>,
 ) -> Result<(), CommandError> {
+    let ephemeral = share.unwrap_or(true);
+
+    if ephemeral {
+        ctx.defer_ephemeral().await?;
+    } else {
+        ctx.defer().await?;
+    }
+
     let stats_data = &ctx
         .data()
         .data_repo
@@ -20,7 +30,11 @@ pub async fn stats(
         .with_context(|| format!("No data for **{name}#{tag}** found."))?;
 
     let message = create_message(stats_data)?;
-    ctx.reply(message).await?;
+    let reply = CreateReply::default()
+        .content(message)
+        .reply(true)
+        .ephemeral(ephemeral);
+    ctx.send(reply).await?;
     Ok(())
 }
 
