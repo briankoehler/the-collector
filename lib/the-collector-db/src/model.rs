@@ -60,4 +60,5 @@ pub struct SummonerAggregateStats {
     pub assists: i64,
     pub total_duration: i64,
     pub total_time_dead: i64,
+    pub summoner_create_time: DateTime<Utc>,
 }

@@ -46,6 +46,8 @@ fn create_message(data: &SummonerAggregateStats) -> anyhow::Result<String> {
 
         **Minutes per Death:** {death_rate:.2}
         **Percentage Time Spend Dead:** {dead_percent:.2}%
+
+        *Data starting at {initial_date}*
         ",
         game_name = data.game_name,
         tag_line = data.tag,
@@ -57,12 +59,14 @@ fn create_message(data: &SummonerAggregateStats) -> anyhow::Result<String> {
         assists = data.assists,
         death_rate = total_playtime.0.num_minutes() as f64 / data.deaths as f64,
         dead_percent = (total_time_dead.0.as_seconds_f64() / total_playtime.0.as_seconds_f64()) * 100.0,
+        initial_date = data.summoner_create_time.format("%Y-%m-%d %H:%M UTC"),
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::DateTime;
     use the_collector_db::model::SummonerAggregateStats;
 
     #[test]
@@ -76,19 +80,20 @@ mod tests {
             assists: 1300,
             total_duration: 15000000,
             total_time_dead: 5000,
+            summoner_create_time: DateTime::UNIX_EPOCH,
         };
 
         let message = create_message(&input_data).expect("Successful message creation");
         let mut lines = message.lines();
         assert_eq!(lines.next().unwrap(), "**riot#games Stats**");
-        assert_eq!(lines.next().unwrap(), "");
+        assert!(lines.next().unwrap().is_empty());
         assert_eq!(lines.next().unwrap(), "**Total Matches:** 200");
         assert_eq!(lines.next().unwrap(), "**Total Playtime:** 4h 10m");
         assert_eq!(
             lines.next().unwrap(),
             "**Total Time Spent Dead:** 1h 23m 20s"
         );
-        assert_eq!(lines.next().unwrap(), "");
+        assert!(lines.next().unwrap().is_empty());
         assert_eq!(lines.next().unwrap(), "**Total Kills:** 900");
         assert_eq!(lines.next().unwrap(), "**Total Deaths:** 560");
         assert_eq!(lines.next().unwrap(), "**Total Assists:** 1300");
@@ -97,6 +102,11 @@ mod tests {
         assert_eq!(
             lines.next().unwrap(),
             "**Percentage Time Spend Dead:** 33.33%"
+        );
+        assert!(lines.next().unwrap().is_empty());
+        assert_eq!(
+            lines.next().unwrap(),
+            "*Data starting at 1970-01-01 00:00 UTC*"
         );
         assert!(lines.next().is_none());
     }

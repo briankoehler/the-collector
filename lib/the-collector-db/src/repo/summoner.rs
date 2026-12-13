@@ -2,7 +2,7 @@ use sqlx::{Pool, Postgres};
 
 use crate::error::Error;
 use crate::model;
-use crate::repo::QueryResult;
+use crate::repo::{QueryResult, QUEUE_IDS};
 
 #[derive(Debug, Clone)]
 pub struct SummonerRepository {
@@ -85,16 +85,18 @@ impl SummonerRepository {
                 SUM(deaths)::bigint AS "deaths!",
                 SUM(assists)::bigint AS "assists!",
                 SUM(duration)::bigint AS "total_duration!",
-                SUM(time_dead)::bigint AS "total_time_dead!"
+                SUM(time_dead)::bigint AS "total_time_dead!",
+                create_time AS "summoner_create_time!"
             FROM summoner_match
             INNER JOIN summoner ON summoner_match.puuid = summoner.puuid
             INNER JOIN match ON summoner_match.match_id = match.id
-            WHERE game_name = $1 AND tag = $2
+            WHERE game_name = $1 AND tag = $2 AND match.queue_id = ANY($3)
             GROUP BY summoner.puuid, game_name, tag
             LIMIT 1
             "#,
             name.as_ref(),
             tag.as_ref(),
+            &QUEUE_IDS,
         )
         .fetch_optional(&self.pool)
         .await

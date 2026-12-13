@@ -2,10 +2,7 @@ use sqlx::{Pool, Postgres};
 
 use crate::error::Error;
 use crate::model;
-use crate::repo::QueryResult;
-
-/// Draft, Ranked Solo, Ranked Flex
-const QUEUE_IDS: [u16; 3] = [400, 420, 440];
+use crate::repo::{QueryResult, QUEUE_IDS};
 
 #[derive(Debug, Clone)]
 pub struct SummonerMatchRepository {
@@ -43,11 +40,6 @@ impl SummonerMatchRepository {
         // TODO: Only get ints?
         // TODO: Handle if not enough matches for SIZE yet
 
-        let queue_ids: Vec<i64> = QUEUE_IDS
-            .iter()
-            .map(|&q| i64::from(Into::<i32>::into(q)))
-            .collect();
-
         sqlx::query_as!(
             model::SummonerMatch,
             r#"
@@ -61,7 +53,7 @@ impl SummonerMatchRepository {
             LIMIT $3
             "#,
             guild_id.into(),
-            &queue_ids,
+            &QUEUE_IDS,
             size.into(),
         )
         .fetch_all(&self.pool)

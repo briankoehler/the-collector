@@ -6,6 +6,9 @@ pub mod r#match;
 pub mod summoner;
 pub mod summoner_match;
 
+/// Draft, Ranked Solo, Ranked Flex
+pub(crate) const QUEUE_IDS: [i64; 3] = [400, 420, 440];
+
 #[derive(Debug)]
 pub struct QueryResult {
     pub rows_affected: u64,

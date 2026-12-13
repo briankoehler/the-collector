@@ -197,3 +197,92 @@ mod insert {
         assert_eq!(existing, Some(summoner));
     }
 }
+
+mod get_stats {
+    use crate::util::{dummy_match, seed_matches, seed_summoner_matches};
+
+    use super::*;
+
+    #[sqlx::test]
+    async fn test_get_stats_success(
+        pool_options: PoolOptions<Postgres>,
+        connect_options: PgConnectOptions,
+    ) {
+        let pool = connect(pool_options, connect_options).await;
+
+        let summoner1 = model::Summoner {
+            puuid: "123abc".into(),
+            game_name: "SomeRandomPlayer".into(),
+            tag: "NA1".into(),
+            create_time: DateTime::UNIX_EPOCH,
+        };
+        let summoner2 = model::Summoner {
+            puuid: "456def".into(),
+            game_name: "SomeOtherPlayer".into(),
+            tag: "NA1".into(),
+            create_time: DateTime::UNIX_EPOCH,
+        };
+        let summoners = vec![&summoner1, &summoner2];
+        let mut matches = Vec::new();
+        for i in 0..10 {
+            matches.push(model::Match {
+                queue_id: 400,
+                ..dummy_match(i.to_string())
+            });
+        }
+        for i in 10..20 {
+            matches.push(model::Match {
+                queue_id: 100,
+                ..dummy_match(i.to_string())
+            });
+        }
+
+        let mut summoner_matches = Vec::new();
+        for m in &matches {
+            for summoner in &summoners {
+                summoner_matches.push(model::SummonerMatch {
+                    puuid: summoner.puuid.clone(),
+                    match_id: m.id.clone(),
+                    kills: 1,
+                    deaths: 2,
+                    assists: 3,
+                    champion_id: 100,
+                    position: None,
+                    longest_time_living: 4,
+                    time_dead: 5,
+                    team_id: 6,
+                });
+            }
+        }
+
+        seed_summoners(&pool, summoners).await;
+        seed_matches(&pool, &matches).await;
+        seed_summoner_matches(&pool, &summoner_matches).await;
+
+        let repo = SummonerRepository::new(pool.clone());
+        let result = repo
+            .get_stats(&summoner1.game_name, &summoner1.tag)
+            .await
+            .expect("Successful query")
+            .expect("Is found");
+        // TODO: Probably better to asser the entire thing
+        assert_eq!(result.kills, 10);
+        assert_eq!(result.deaths, 20);
+        assert_eq!(result.assists, 30);
+        assert_eq!(result.num_matches, 10);
+    }
+
+    #[sqlx::test]
+    async fn test_gets_stats_none_when_not_found(
+        pool_options: PoolOptions<Postgres>,
+        connect_options: PgConnectOptions,
+    ) {
+        let pool = connect(pool_options, connect_options).await;
+        let repo = SummonerRepository::new(pool.clone());
+        let result = repo
+            .get_stats("wrongpuuid", "NA1")
+            .await
+            .expect("Successful query");
+        assert!(result.is_none());
+    }
+}
