@@ -11,6 +11,7 @@ use message::MessageBuilder;
 use poise::serenity_prelude::{Client, GatewayIntents};
 use poise::{Framework, FrameworkOptions};
 use riven::RiotApi;
+use secrecy::ExposeSecret;
 use the_collector_db::repo::guild::GuildRepository;
 use the_collector_db::repo::guild_following::GuildFollowingRepository;
 use the_collector_db::repo::r#match::MatchRepository;
@@ -33,16 +34,19 @@ mod message;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    dotenv::dotenv()?;
+    if dotenv::dotenv().is_ok() {
+        info!("Loaded .env file");
+    }
     setup_tracing_subscriber();
 
     info!("Loading configuration");
     let config = Config::load(std::env::args().nth(1)).await?;
+    info!("Loaded configuation: {config:?}");
 
     info!("Setting up DB client");
     let pool = PgPoolOptions::new()
         .max_connections(5)
-        .connect(&config.database_url)
+        .connect(config.database_url.expose_secret())
         .await
         .context("Failed to connect to database")?;
     let guild_repo = GuildRepository::new(pool.clone());
@@ -53,7 +57,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Setup Riot API
     info!("Setting up Riot API client");
-    let riot_api = RiotApi::new(config.rgapi_key);
+    let riot_api = RiotApi::new(config.rgapi_key.expose_secret());
 
     let data_repo = DataRepository {
         summoner_repo: summoner_repo.clone(),
@@ -97,7 +101,7 @@ async fn main() -> anyhow::Result<()> {
         .build();
 
     // TODO: Consolidate the event handler to the poise framework builder
-    let mut client = Client::builder(config.discord_token, GatewayIntents::all())
+    let mut client = Client::builder(config.discord_token.expose_secret(), GatewayIntents::all())
         .framework(framework)
         .event_handler(BotHandler {
             guild_repo: guild_repo.clone(),

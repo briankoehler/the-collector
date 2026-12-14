@@ -11,6 +11,7 @@ use riven::{
     models::{account_v1::Account, match_v5::Match},
     RiotApi,
 };
+use secrecy::ExposeSecret;
 use std::sync::Arc;
 use the_collector_db::{
     repo::{
@@ -32,21 +33,25 @@ mod riot_api;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if dotenv::dotenv().is_ok() {
+        info!("Loaded .env file");
+    }
     dotenv::dotenv()?;
     setup_tracing_subscriber();
 
     info!("Loading configuration");
     let config = Config::load(std::env::args().nth(1)).await?;
+    info!("Loaded configuration: {config:?}");
 
     // Setup Riot API
     info!("Setting up Riot API client");
-    let riot_api = Arc::new(RiotApi::new(config.rgapi_key));
+    let riot_api = Arc::new(RiotApi::new(config.rgapi_key.expose_secret()));
 
     // Setup DB Repositories
     info!("Setting up DB client");
     let pool = PgPoolOptions::new()
         .max_connections(5)
-        .connect(&config.database_url)
+        .connect(config.database_url.expose_secret())
         .await?;
     let match_repo = MatchRepository::new(pool.clone());
     let summoner_repo = SummonerRepository::new(pool.clone());

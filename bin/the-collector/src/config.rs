@@ -1,11 +1,12 @@
+use secrecy::SecretString;
 use serde::Deserialize;
 use std::path::Path;
 use tokio::fs::read_to_string;
 
 #[derive(Debug, Deserialize, Default)]
 pub struct Config {
-    pub database_url: String,
-    pub rgapi_key: String,
+    pub database_url: SecretString,
+    pub rgapi_key: SecretString,
     pub iteration_secs: u64,
 }
 
@@ -18,8 +19,12 @@ impl Config {
 
         config.database_url = std::env::var("DATABASE_URL")
             .ok()
+            .map(Into::into)
             .unwrap_or(config.database_url);
-        config.rgapi_key = std::env::var("RGAPI_KEY").ok().unwrap_or(config.rgapi_key);
+        config.rgapi_key = std::env::var("RGAPI_KEY")
+            .ok()
+            .map(Into::into)
+            .unwrap_or(config.rgapi_key);
         config.iteration_secs = std::env::var("ITERATION_SECS")
             .map(|f| f.parse().expect("Should be numeric"))
             .ok()

@@ -27,6 +27,7 @@ toml = "0.8.19"
 chrono = "0.4.46"
 indoc = "2.0.5"
 governor = "0.10.4"
+secrecy = { version = "0.10.3", features = ["serde"] }
 
 [dev-dependencies]
 rstest = "0.29.1"

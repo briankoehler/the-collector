@@ -1,4 +1,5 @@
 use crate::evaluator::MatchStatsEvaluator;
+use secrecy::SecretString;
 use serde::Deserialize;
 use std::num::{NonZeroU32, NonZeroU64};
 use std::path::{Path, PathBuf};
@@ -6,9 +7,9 @@ use tokio::fs::read_to_string;
 
 #[derive(Debug, Deserialize, Default)]
 pub struct Config {
-    pub database_url: String,
-    pub discord_token: String,
-    pub rgapi_key: String,
+    pub database_url: SecretString,
+    pub discord_token: SecretString,
+    pub rgapi_key: SecretString,
     pub message_templates_path: PathBuf,
     // TODO: Consider making this also a path
     pub match_stats_evaluator: MatchStatsEvaluator,
@@ -31,11 +32,16 @@ impl Config {
 
         config.database_url = std::env::var("DATABASE_URL")
             .ok()
+            .map(Into::into)
             .unwrap_or(config.database_url);
         config.discord_token = std::env::var("DISCORD_TOKEN")
             .ok()
+            .map(Into::into)
             .unwrap_or(config.discord_token);
-        config.rgapi_key = std::env::var("RGAPI_KEY").ok().unwrap_or(config.rgapi_key);
+        config.rgapi_key = std::env::var("RGAPI_KEY")
+            .map(Into::into)
+            .ok()
+            .unwrap_or(config.rgapi_key);
         config.message_templates_path = std::env::var("MESSAGE_TEMPLATES_PATH")
             .ok()
             .map(PathBuf::from)
