@@ -20,7 +20,8 @@ pub async fn leaderboard(
 ) -> Result<(), CommandError> {
     let guild_id = ctx.guild_id().context("Trying to get guild ID")?;
 
-    let ephemeral = share.unwrap_or(true);
+    let share = share.unwrap_or(false);
+    let ephemeral = !share;
     if ephemeral {
         ctx.defer_ephemeral().await?;
     } else {

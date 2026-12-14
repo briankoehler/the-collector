@@ -13,7 +13,8 @@ pub async fn stats(
     #[description = "Summoner Tag"] tag: String,
     #[description = "Share to channel; defaults false"] share: Option<bool>,
 ) -> Result<(), CommandError> {
-    let ephemeral = share.unwrap_or(true);
+    let share = share.unwrap_or(false);
+    let ephemeral = !share;
 
     if ephemeral {
         ctx.defer_ephemeral().await?;
