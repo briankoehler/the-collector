@@ -1,42 +1,35 @@
+use crate::actor::fetch::account::AccountFetcher;
+use crate::actor::fetch::match_data::MatchFetcher;
+use crate::actor::fetch::match_ids::{GetMatchIdsQuery, MatchIdsFetcher};
+use crate::actor::filter::match_ids::NewMatchIdsFilter;
+use crate::actor::write::account::SummonerDbWriter;
+use crate::actor::write::ipc::IpcWriter;
+use crate::actor::write::match_data::MatchDbWriter;
+use crate::actor::Actor;
 use chrono::TimeDelta;
 use config::Config;
-use handler::{account::AccountHandler, match_data::MatchDataHandler, match_ids::MatchIdsHandler};
-use riot_api::{
-    account::AccountRequester,
-    match_data::MatchDataRequester,
-    match_ids::{GetMatchIdsQuery, MatchIdsRequester},
-    Publish,
-};
-use riven::{
-    models::{account_v1::Account, match_v5::Match},
-    RiotApi,
-};
+use riven::RiotApi;
 use secrecy::ExposeSecret;
 use std::sync::Arc;
-use the_collector_db::{
-    repo::{
-        r#match::MatchRepository, summoner::SummonerRepository,
-        summoner_match::SummonerMatchRepository,
-    },
-    PgPoolOptions,
-};
+use the_collector_db::repo::r#match::MatchRepository;
+use the_collector_db::repo::summoner::SummonerRepository;
+use the_collector_db::repo::summoner_match::SummonerMatchRepository;
+use the_collector_db::PgPoolOptions;
+use the_collector_ipc::SummonerMatchQuery;
 use the_collector_ipc::{r#pub::IpcPublisher, IPC_SUMMONER_MATCH_PATH};
-use tokio::sync::mpsc::unbounded_channel;
 use tracing::{debug, info};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{fmt, EnvFilter};
 
+mod actor;
 mod config;
-mod handler;
-mod riot_api;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if dotenv::dotenv().is_ok() {
         info!("Loaded .env file");
     }
-    dotenv::dotenv()?;
     setup_tracing_subscriber();
 
     info!("Loading configuration");
@@ -57,51 +50,36 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let summoner_repo = SummonerRepository::new(pool.clone());
     let summoner_match_repo = SummonerMatchRepository::new(pool.clone());
 
-    // Setup Riot API channels
-    info!("Setting up channels");
-    let (account_tx, account_rx) = unbounded_channel::<Account>();
-    let (match_tx, match_rx) = unbounded_channel::<Match>();
-    let (matches_tx, matches_rx) = unbounded_channel::<Vec<String>>();
+    info!("Starting actors");
 
-    // Start API Queues
-    info!("Starting Requester tasks");
-    let account_requester = Arc::new(AccountRequester::new(riot_api.clone()));
-    tokio::task::spawn({
-        let account_requester = account_requester.clone();
-        async move {
-            account_requester.start(account_tx).await;
-        }
-    });
-    let match_requester = Arc::new(MatchDataRequester::new(riot_api.clone()));
-    tokio::task::spawn({
-        let match_requester = match_requester.clone();
-        async move {
-            match_requester.start(match_tx).await;
-        }
-    });
-    let matches_requester = Arc::new(MatchIdsRequester::new(riot_api.clone()));
-    tokio::task::spawn({
-        let matches_requester = matches_requester.clone();
-        async move {
-            matches_requester.start(matches_tx).await;
-        }
-    });
+    // Account pipeline
+    let account_fetcher = AccountFetcher::new(riot_api.clone()).spawn();
+    let summoner_writer = SummonerDbWriter::new(summoner_repo.clone()).spawn();
 
-    info!("Starting Handler tasks");
-    let account_handler = AccountHandler::new(summoner_repo.clone(), account_rx);
-    tokio::task::spawn(account_handler.start());
-
-    let match_data_handler = MatchDataHandler::new(
+    // Match pipeline
+    let match_ids_fetcher = MatchIdsFetcher::new(riot_api.clone()).spawn();
+    let new_ids_filter = NewMatchIdsFilter::new(match_repo.clone()).spawn();
+    let match_fetcher = MatchFetcher::new(riot_api.clone()).spawn();
+    let match_writer = MatchDbWriter::new(
         match_repo.clone(),
         summoner_repo.clone(),
         summoner_match_repo.clone(),
-        match_rx,
-        IpcPublisher::new(IPC_SUMMONER_MATCH_PATH)?,
-    );
-    tokio::task::spawn(match_data_handler.start());
+    )
+    .spawn();
+    let summoner_match_ipc_writer = IpcWriter::<SummonerMatchQuery>::new(
+        IpcPublisher::new(IPC_SUMMONER_MATCH_PATH).expect("Exists"),
+    )
+    .spawn();
 
-    let match_ids_handler = MatchIdsHandler::new(match_repo.clone(), matches_rx, match_requester);
-    tokio::task::spawn(match_ids_handler.start());
+    // Wiring
+    account_fetcher.pipe_to(&summoner_writer)?;
+    match_ids_fetcher.pipe_to(&new_ids_filter)?;
+    match_fetcher.pipe_to(&match_writer)?;
+    match_writer.pipe_to(&summoner_match_ipc_writer)?;
+    new_ids_filter.subscribe(move |ids: &Arc<[String]>| {
+        ids.iter() // for each ID in the list
+            .all(|id| match_fetcher.send(id.clone()).is_ok()) // send it to the fetcher
+    })?;
 
     info!("Starting main loop");
     loop {
@@ -132,7 +110,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 count: None,
             };
             debug!("GetMatchIdsQuery: {query:?}");
-            matches_requester.push(query).await;
+
+            match_ids_fetcher.send(query)?;
         }
     }
 }

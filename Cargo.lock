@@ -1366,7 +1366,7 @@ dependencies = [
 
 [[package]]
 name = "int-bot"
-version = "0.2.0-rc.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3122,13 +3122,14 @@ dependencies = [
 
 [[package]]
 name = "the-collector"
-version = "0.2.0-rc.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "chrono",
  "circular-queue",
  "dotenv",
  "riven",
+ "rstest",
  "secrecy 0.10.3",
  "serde",
  "serde_json",
