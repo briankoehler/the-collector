@@ -3145,6 +3145,7 @@ dependencies = [
 name = "the-collector-db"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "rstest",
  "serde",
  "serde_json",
