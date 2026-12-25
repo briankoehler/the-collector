@@ -8,6 +8,17 @@ pub struct Config {
     pub database_url: SecretString,
     pub rgapi_key: SecretString,
     pub iteration_secs: u64,
+    pub s3_config: Option<S3Config>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct S3Config {
+    pub enabled: bool,
+    pub endpoint: String,
+    pub bucket: String,
+    pub region: String,
+    pub access_key_id: String,
+    pub secret_access_key: SecretString,
 }
 
 impl Config {

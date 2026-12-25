@@ -21,6 +21,7 @@ serde = { version = "1.0.217", features = ["derive"] }
 serde_json = "1.0.154"
 toml = "0.8.19"
 secrecy = { version = "0.10.3", features = ["serde"] }
+opendal = { version = "0.60.0", features = ["services-garage"] }
 
 [dev-dependencies]
 rstest = "0.29.1"
