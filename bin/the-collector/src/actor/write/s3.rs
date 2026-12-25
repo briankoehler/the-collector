@@ -1,6 +1,6 @@
 use crate::actor::Actor;
 use opendal::Operator;
-use riven::models::match_v5::Match;
+use riven::models::match_v5::{Match, Timeline};
 use serde::Serialize;
 use std::{marker::PhantomData, sync::Arc};
 
@@ -12,6 +12,16 @@ pub trait S3Pathable {
 impl S3Pathable for Match {
     fn prefix(&self) -> &'static str {
         "match"
+    }
+
+    fn id(&self) -> &str {
+        &self.metadata.match_id
+    }
+}
+
+impl S3Pathable for Timeline {
+    fn prefix(&self) -> &'static str {
+        "timeline"
     }
 
     fn id(&self) -> &str {

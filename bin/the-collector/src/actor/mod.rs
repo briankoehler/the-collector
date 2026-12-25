@@ -84,6 +84,23 @@ impl<I: Send + 'static, O: Clone + Send + 'static> Handle<I, O> {
         let tx = next.tx.clone();
         self.subscribe(move |out| tx.send(Message::Input(out.clone().into())).is_ok())
     }
+
+    /// Like `pipe_to`, but sends each item of a list separately.
+    pub fn pipe_each_to<T, I2, O2>(&self, next: &Handle<I2, O2>) -> Result<(), ActorStopped>
+    where
+        O: AsRef<[T]>,
+        T: Clone + Into<I2> + 'static,
+        I2: Send + 'static,
+        O2: Send + 'static,
+    {
+        let tx = next.tx.clone();
+        self.subscribe(move |items: &O| {
+            items
+                .as_ref()
+                .iter()
+                .all(|item| tx.send(Message::Input(item.clone().into())).is_ok())
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -257,5 +274,48 @@ mod tests {
         let clone = handle.clone();
 
         assert!(handle.tx.same_channel(&clone.tx));
+    }
+
+    #[tokio::test]
+    async fn pipe_each_to_splits_and_converts_in_order() {
+        let source = Echo::<Arc<[u32]>>(PhantomData).spawn();
+        let target = Echo::<u64>(PhantomData).spawn();
+        let mut rx = subscribe_channel(&target);
+
+        source.pipe_each_to(&target).unwrap();
+        source.send(vec![1, 2, 3].into()).unwrap();
+
+        for expected in [1, 2, 3] {
+            assert_eq!(next(&mut rx).await, Some(expected));
+        }
+    }
+
+    #[tokio::test]
+    async fn pipe_each_to_survives_empty_list() {
+        let source = Echo::<Vec<u32>>(PhantomData).spawn();
+        let target = Echo::<u32>(PhantomData).spawn();
+        let mut rx = subscribe_channel(&target);
+
+        source.pipe_each_to(&target).unwrap();
+        source.send(vec![]).unwrap();
+        source.send(vec![1]).unwrap();
+
+        assert_eq!(next(&mut rx).await, Some(1));
+    }
+
+    #[tokio::test]
+    async fn pipe_each_to_dead_target_does_not_stop_source() {
+        let source = Echo::<Vec<u32>>(PhantomData).spawn();
+        let (tx, target_rx) = unbounded_channel::<Message<u32, ()>>();
+        drop(target_rx);
+
+        source.pipe_each_to(&Handle { tx }).unwrap();
+        let mut rx = subscribe_channel(&source);
+
+        source.send(vec![1, 2]).unwrap();
+        source.send(vec![3]).unwrap();
+
+        assert_eq!(next(&mut rx).await, Some(vec![1, 2]));
+        assert_eq!(next(&mut rx).await, Some(vec![3]));
     }
 }

@@ -1,6 +1,7 @@
 use crate::actor::fetch::account::AccountFetcher;
 use crate::actor::fetch::match_data::MatchFetcher;
 use crate::actor::fetch::match_ids::{GetMatchIdsQuery, MatchIdsFetcher};
+use crate::actor::fetch::timeline::TimelineFetcher;
 use crate::actor::filter::match_ids::NewMatchIdsFilter;
 use crate::actor::write::account::SummonerDbWriter;
 use crate::actor::write::ipc::IpcWriter;
@@ -11,7 +12,7 @@ use chrono::TimeDelta;
 use config::Config;
 use opendal::services::Garage;
 use opendal::Operator;
-use riven::models::match_v5::Match;
+use riven::models::match_v5::{Match, Timeline};
 use riven::RiotApi;
 use secrecy::ExposeSecret;
 use std::sync::Arc;
@@ -80,27 +81,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     match_ids_fetcher.pipe_to(&new_ids_filter)?;
     match_fetcher.pipe_to(&match_writer)?;
     match_writer.pipe_to(&summoner_match_ipc_writer)?;
-    new_ids_filter.subscribe({
-        let match_fetcher = match_fetcher.clone();
-        move |ids: &Arc<[String]>| {
-            // For each ID in the list, send to the fetcher
-            ids.iter().all(|id| match_fetcher.send(id.clone()).is_ok())
-        }
-    })?;
+    new_ids_filter.pipe_each_to(&match_fetcher)?;
 
     // Optional features
     if let Some(s3_config) = config.s3_config {
         if s3_config.enabled {
-            let match_data_s3_writer = S3JsonWriter::<Match>::new(Operator::new(
+            let operator = Operator::new(
                 Garage::default()
                     .endpoint(&s3_config.endpoint)
                     .bucket(&s3_config.bucket)
                     .region(&s3_config.region)
                     .access_key_id(&s3_config.access_key_id)
                     .secret_access_key(s3_config.secret_access_key.expose_secret()),
-            )?)
-            .spawn();
+            )?;
+
+            // Timelines only fetched if S3 enabled, as that's the only use case currently
+            let timeline_fetcher = TimelineFetcher::new(riot_api.clone()).spawn();
+            let timeline_s3_writer = S3JsonWriter::<Timeline>::new(operator.clone()).spawn();
+            let match_data_s3_writer = S3JsonWriter::<Match>::new(operator).spawn();
+
             match_fetcher.pipe_to(&match_data_s3_writer)?;
+            new_ids_filter.pipe_each_to(&timeline_fetcher)?;
+            timeline_fetcher.pipe_to(&timeline_s3_writer)?;
         }
     }
 
