@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use sqlx::prelude::FromRow;
 use sqlx::types::chrono::{DateTime, Utc};
 
@@ -27,7 +26,6 @@ pub struct Match {
     pub game_mode: String,
     pub winning_team_id: i64,
     pub surrender: bool,
-    pub raw: Option<Value>,
 }
 
 #[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq)]

@@ -9,7 +9,8 @@ use the_collector_db::repo::r#match::MatchRepository;
 async fn query_for(pool: &PgPool, id: impl AsRef<str>) -> Option<model::Match> {
     sqlx::query_as!(
         model::Match,
-        "SELECT * FROM match WHERE id = $1",
+        "SELECT id, start_time, duration, queue_id, game_version, game_mode, winning_team_id, surrender
+        FROM match WHERE id = $1",
         id.as_ref()
     )
     .fetch_optional(pool)

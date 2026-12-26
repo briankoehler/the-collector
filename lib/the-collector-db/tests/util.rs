@@ -1,4 +1,3 @@
-use serde_json::Value;
 use sqlx::pool::PoolOptions;
 use sqlx::postgres::PgConnectOptions;
 use sqlx::types::chrono::DateTime;
@@ -206,7 +205,6 @@ where
     let mut game_modes = Vec::with_capacity(items.len());
     let mut winning_team_ids = Vec::with_capacity(items.len());
     let mut surrenders = Vec::with_capacity(items.len());
-    let mut raws = Vec::with_capacity(items.len());
 
     for item in &items {
         let m = item.borrow();
@@ -218,7 +216,6 @@ where
         game_modes.push(m.game_mode.as_str());
         winning_team_ids.push(m.winning_team_id);
         surrenders.push(m.surrender);
-        raws.push(m.raw.as_ref());
     }
 
     sqlx::query!(
@@ -230,8 +227,7 @@ where
             game_version,
             game_mode,
             winning_team_id,
-            surrender,
-            raw
+            surrender
          )
          SELECT * FROM UNNEST(
             $1::text[],
@@ -241,8 +237,7 @@ where
             $5::text[],
             $6::text[],
             $7::bigint[],
-            $8::boolean[],
-            $9::jsonb[]
+            $8::boolean[]
          )",
         &ids as &[&str],
         &start_times as &[DateTime<Utc>],
@@ -252,7 +247,6 @@ where
         &game_modes as &[&str],
         &winning_team_ids as &[i64],
         &surrenders as &[bool],
-        &raws as &[Option<&Value>],
     )
     .execute(pool)
     .await
@@ -271,6 +265,5 @@ pub fn dummy_match(id: impl ToString) -> model::Match {
         game_mode: "CHERRY".into(),
         winning_team_id: 200,
         surrender: false,
-        raw: None,
     }
 }

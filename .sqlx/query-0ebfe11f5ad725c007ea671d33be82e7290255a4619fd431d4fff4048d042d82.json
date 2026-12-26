@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, start_time, duration, queue_id, game_version, game_mode, winning_team_id, surrender\n        FROM match WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "start_time",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "duration",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 3,
+        "name": "queue_id",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 4,
+        "name": "game_version",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "game_mode",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "winning_team_id",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 7,
+        "name": "surrender",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0ebfe11f5ad725c007ea671d33be82e7290255a4619fd431d4fff4048d042d82"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT match.* FROM match INNER JOIN summoner_match ON match.id = summoner_match.match_id\n            WHERE summoner_match.puuid = $1 ORDER BY start_time DESC LIMIT 1",
+  "query": "SELECT id, start_time, duration, queue_id, game_version, game_mode, winning_team_id, surrender\n            FROM match WHERE id = ANY($1)",
   "describe": {
     "columns": [
       {
@@ -42,16 +42,11 @@
         "ordinal": 7,
         "name": "surrender",
         "type_info": "Bool"
-      },
-      {
-        "ordinal": 8,
-        "name": "raw",
-        "type_info": "Jsonb"
       }
     ],
     "parameters": {
       "Left": [
-        "Text"
+        "TextArray"
       ]
     },
     "nullable": [
@@ -62,9 +57,8 @@
       false,
       false,
       false,
-      false,
-      true
+      false
     ]
   },
-  "hash": "dc0c1cca5d5ecba43f1eb9b51f8d1720f9c17b89a55be96ef3f150614c4a92b6"
+  "hash": "992031da4a67b73776c464a072a10886707758fc200d9bc63394d77f5928bce4"
 }

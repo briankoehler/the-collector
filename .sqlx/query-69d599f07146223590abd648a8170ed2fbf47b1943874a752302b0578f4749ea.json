@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT * FROM match WHERE id = $1",
+  "query": "SELECT id, start_time, duration, queue_id, game_version, game_mode, winning_team_id, surrender\n            FROM match WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -42,11 +42,6 @@
         "ordinal": 7,
         "name": "surrender",
         "type_info": "Bool"
-      },
-      {
-        "ordinal": 8,
-        "name": "raw",
-        "type_info": "Jsonb"
       }
     ],
     "parameters": {
@@ -62,9 +57,8 @@
       false,
       false,
       false,
-      false,
-      true
+      false
     ]
   },
-  "hash": "2a898ee61975f9fad3439b842ed1da67782b5b7340c135432bdd6c530120cb63"
+  "hash": "69d599f07146223590abd648a8170ed2fbf47b1943874a752302b0578f4749ea"
 }

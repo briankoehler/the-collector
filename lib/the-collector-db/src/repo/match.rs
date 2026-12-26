@@ -18,7 +18,8 @@ impl MatchRepository {
     pub async fn get(&self, match_id: impl AsRef<str>) -> Result<Option<model::Match>, Error> {
         sqlx::query_as!(
             model::Match,
-            "SELECT * FROM match WHERE id = $1",
+            "SELECT id, start_time, duration, queue_id, game_version, game_mode, winning_team_id, surrender
+            FROM match WHERE id = $1",
             match_id.as_ref()
         )
         .fetch_optional(&self.pool)
@@ -33,7 +34,8 @@ impl MatchRepository {
     ) -> Result<Vec<model::Match>, Error> {
         sqlx::query_as!(
             model::Match,
-            "SELECT * FROM match WHERE id = ANY($1)",
+            "SELECT id, start_time, duration, queue_id, game_version, game_mode, winning_team_id, surrender
+            FROM match WHERE id = ANY($1)",
             match_ids.as_ref(),
         )
         .fetch_all(&self.pool)
@@ -46,8 +48,11 @@ impl MatchRepository {
         &self,
         puuid: impl AsRef<str>,
     ) -> Result<Option<model::Match>, Error> {
-        sqlx::query_as!(model::Match,
-            "SELECT match.* FROM match INNER JOIN summoner_match ON match.id = summoner_match.match_id
+        sqlx::query_as!(
+            model::Match,
+            "SELECT match.id, match.start_time, match.duration, match.queue_id, match.game_version,
+                    match.game_mode, match.winning_team_id, match.surrender
+            FROM match INNER JOIN summoner_match ON match.id = summoner_match.match_id
             WHERE summoner_match.puuid = $1 ORDER BY start_time DESC LIMIT 1",
             puuid.as_ref(),
         )
@@ -58,8 +63,8 @@ impl MatchRepository {
 
     /// Insert match data
     pub async fn insert(&self, data: &model::Match) -> Result<QueryResult, Error> {
-        sqlx::query!("INSERT INTO match (id, start_time, duration, queue_id, game_version, game_mode, winning_team_id, surrender, raw)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+        sqlx::query!("INSERT INTO match (id, start_time, duration, queue_id, game_version, game_mode, winning_team_id, surrender)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
             data.id,
             data.start_time,
             data.duration,
@@ -68,7 +73,6 @@ impl MatchRepository {
             data.game_mode,
             data.winning_team_id,
             data.surrender,
-            data.raw,
         )
             .execute(&self.pool)
             .await

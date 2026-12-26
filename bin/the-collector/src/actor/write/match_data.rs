@@ -55,7 +55,6 @@ impl Actor for MatchDbWriter {
                 game_mode: data.info.game_mode.to_string(),
                 winning_team_id: i64::from(get_winning_team(&data)?),
                 surrender: get_surrender(&data)?,
-                raw: serde_json::to_value(data.as_ref()).ok(),
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to insert match into database: {e:?}"))?;
