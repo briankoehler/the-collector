@@ -1,4 +1,4 @@
-use crate::command::{check_rate_limit, CommandError, Data, PrettyDuration};
+use crate::command::{CommandError, Data, PrettyDuration, check_rate_limit};
 use anyhow::Context;
 use chrono::TimeDelta;
 use indoc::formatdoc;

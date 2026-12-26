@@ -12,16 +12,16 @@ use poise::serenity_prelude::{Client, GatewayIntents};
 use poise::{Framework, FrameworkOptions};
 use riven::RiotApi;
 use secrecy::ExposeSecret;
+use the_collector_db::PgPoolOptions;
 use the_collector_db::repo::guild::GuildRepository;
 use the_collector_db::repo::guild_following::GuildFollowingRepository;
 use the_collector_db::repo::r#match::MatchRepository;
 use the_collector_db::repo::summoner::SummonerRepository;
 use the_collector_db::repo::summoner_match::SummonerMatchRepository;
-use the_collector_db::PgPoolOptions;
-use the_collector_ipc::{sub::IpcSubscriber, IPC_SUMMONER_MATCH_PATH};
+use the_collector_ipc::{IPC_SUMMONER_MATCH_PATH, sub::IpcSubscriber};
 use tokio::sync::Mutex;
 use tracing::info;
-use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use tracing_subscriber::{EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::command::DataRepository;
 

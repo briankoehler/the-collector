@@ -8,7 +8,7 @@ use the_collector_db::repo::guild::GuildRepository;
 use the_collector_db::repo::r#match::MatchRepository;
 use the_collector_db::repo::summoner::SummonerRepository;
 use the_collector_db::repo::summoner_match::SummonerMatchRepository;
-use the_collector_ipc::{sub::IpcSubscriber, SummonerMatchQuery};
+use the_collector_ipc::{SummonerMatchQuery, sub::IpcSubscriber};
 use tracing::{debug, error};
 
 pub struct MessageHandler {

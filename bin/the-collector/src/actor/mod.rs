@@ -1,6 +1,6 @@
 use std::future::Future;
 use tokio::sync::mpsc::error::SendError;
-use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tracing::error;
 
 pub mod fetch;
@@ -118,8 +118,8 @@ impl std::error::Error for ActorStopped {}
 mod tests {
     use super::*;
     use std::marker::PhantomData;
-    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use tokio::sync::mpsc::UnboundedReceiver;
 
     /// Doubles its input. Fails on 0 and panic on 99.

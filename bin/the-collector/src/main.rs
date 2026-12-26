@@ -1,3 +1,4 @@
+use crate::actor::Actor;
 use crate::actor::fetch::account::AccountFetcher;
 use crate::actor::fetch::match_data::MatchFetcher;
 use crate::actor::fetch::match_ids::{GetMatchIdsQuery, MatchIdsFetcher};
@@ -7,25 +8,24 @@ use crate::actor::write::account::SummonerDbWriter;
 use crate::actor::write::ipc::IpcWriter;
 use crate::actor::write::match_data::MatchDbWriter;
 use crate::actor::write::s3::S3JsonWriter;
-use crate::actor::Actor;
 use chrono::TimeDelta;
 use config::Config;
-use opendal::services::Garage;
 use opendal::Operator;
-use riven::models::match_v5::{Match, Timeline};
+use opendal::services::Garage;
 use riven::RiotApi;
+use riven::models::match_v5::{Match, Timeline};
 use secrecy::ExposeSecret;
 use std::sync::Arc;
+use the_collector_db::PgPoolOptions;
 use the_collector_db::repo::r#match::MatchRepository;
 use the_collector_db::repo::summoner::SummonerRepository;
 use the_collector_db::repo::summoner_match::SummonerMatchRepository;
-use the_collector_db::PgPoolOptions;
 use the_collector_ipc::SummonerMatchQuery;
-use the_collector_ipc::{r#pub::IpcPublisher, IPC_SUMMONER_MATCH_PATH};
+use the_collector_ipc::{IPC_SUMMONER_MATCH_PATH, r#pub::IpcPublisher};
 use tracing::{debug, info};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
-use tracing_subscriber::{fmt, EnvFilter};
+use tracing_subscriber::{EnvFilter, fmt};
 
 mod actor;
 mod config;
@@ -84,26 +84,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     new_ids_filter.pipe_each_to(&match_fetcher)?;
 
     // Optional features
-    if let Some(s3_config) = config.s3_config {
-        if s3_config.enabled {
-            let operator = Operator::new(
-                Garage::default()
-                    .endpoint(&s3_config.endpoint)
-                    .bucket(&s3_config.bucket)
-                    .region(&s3_config.region)
-                    .access_key_id(&s3_config.access_key_id)
-                    .secret_access_key(s3_config.secret_access_key.expose_secret()),
-            )?;
+    if let Some(s3_config) = config.s3_config
+        && s3_config.enabled
+    {
+        let operator = Operator::new(
+            Garage::default()
+                .endpoint(&s3_config.endpoint)
+                .bucket(&s3_config.bucket)
+                .region(&s3_config.region)
+                .access_key_id(&s3_config.access_key_id)
+                .secret_access_key(s3_config.secret_access_key.expose_secret()),
+        )?;
 
-            // Timelines only fetched if S3 enabled, as that's the only use case currently
-            let timeline_fetcher = TimelineFetcher::new(riot_api.clone()).spawn();
-            let timeline_s3_writer = S3JsonWriter::<Timeline>::new(operator.clone()).spawn();
-            let match_data_s3_writer = S3JsonWriter::<Match>::new(operator).spawn();
+        // Timelines only fetched if S3 enabled, as that's the only use case currently
+        let timeline_fetcher = TimelineFetcher::new(riot_api.clone()).spawn();
+        let timeline_s3_writer = S3JsonWriter::<Timeline>::new(operator.clone()).spawn();
+        let match_data_s3_writer = S3JsonWriter::<Match>::new(operator).spawn();
 
-            match_fetcher.pipe_to(&match_data_s3_writer)?;
-            new_ids_filter.pipe_each_to(&timeline_fetcher)?;
-            timeline_fetcher.pipe_to(&timeline_s3_writer)?;
-        }
+        match_fetcher.pipe_to(&match_data_s3_writer)?;
+        new_ids_filter.pipe_each_to(&timeline_fetcher)?;
+        timeline_fetcher.pipe_to(&timeline_s3_writer)?;
     }
 
     info!("Starting main loop");

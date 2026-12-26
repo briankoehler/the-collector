@@ -1,9 +1,9 @@
+use sqlx::Pool;
+use sqlx::Postgres;
 use sqlx::pool::PoolOptions;
 use sqlx::postgres::PgConnectOptions;
 use sqlx::types::chrono::DateTime;
 use sqlx::types::chrono::Utc;
-use sqlx::Pool;
-use sqlx::Postgres;
 use std::borrow::Borrow;
 use the_collector_db::model;
 

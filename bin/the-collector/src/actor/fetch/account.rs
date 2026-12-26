@@ -1,8 +1,8 @@
 use crate::actor::Actor;
 use anyhow::Context;
-use riven::consts::RegionalRoute;
 use riven::RiotApiError;
-use riven::{models::account_v1::Account, RiotApi};
+use riven::consts::RegionalRoute;
+use riven::{RiotApi, models::account_v1::Account};
 use std::future::Future;
 use std::sync::Arc;
 

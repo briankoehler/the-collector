@@ -3,7 +3,7 @@ use poise::CreateReply;
 use tokio_stream::StreamExt as _;
 
 use crate::{
-    command::{check_rate_limit, CommandError, Data},
+    command::{CommandError, Data, check_rate_limit},
     ddragon::GameVersion,
 };
 
@@ -97,12 +97,12 @@ pub async fn leaderboard(
         index += 1;
     }
 
-    if let Some(provided_count) = count {
-        if leaderboard_data_len < provided_count {
-            message += &format!(
-                "*Not enough matches played to fill a leaderboard of {provided_count} yet.*\n"
-            );
-        }
+    if let Some(provided_count) = count
+        && leaderboard_data_len < provided_count
+    {
+        message += &format!(
+            "*Not enough matches played to fill a leaderboard of {provided_count} yet.*\n"
+        );
     }
 
     // Send the message

@@ -1,8 +1,8 @@
 use crate::util::{connect, dummy_match, seed_matches, seed_summoner_matches, seed_summoners};
 use rstest::rstest;
+use sqlx::PgPool;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use sqlx::types::chrono::DateTime;
-use sqlx::PgPool;
 use the_collector_db::model;
 use the_collector_db::repo::summoner_match::SummonerMatchRepository;
 
@@ -172,10 +172,12 @@ mod get_leaderboard {
 
         // Verify all summoner matches in the leaderboard are one of the summoners followed guild #1
         assert_eq!(result.len(), 10);
-        assert!(result
-            .iter()
-            .all(|summoner_match| summoner_match.puuid == summoners[0].puuid
-                || summoner_match.puuid == summoners[1].puuid));
+        assert!(
+            result
+                .iter()
+                .all(|summoner_match| summoner_match.puuid == summoners[0].puuid
+                    || summoner_match.puuid == summoners[1].puuid)
+        );
     }
 
     #[ignore]

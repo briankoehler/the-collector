@@ -2,7 +2,7 @@ use sqlx::{Pool, Postgres};
 
 use crate::error::Error;
 use crate::model;
-use crate::repo::{QueryResult, QUEUE_IDS};
+use crate::repo::{QUEUE_IDS, QueryResult};
 
 #[derive(Debug, Clone)]
 pub struct SummonerRepository {

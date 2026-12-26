@@ -1,5 +1,5 @@
 use the_collector_ipc::{
-    r#pub::IpcPublisher, sub::IpcSubscriber, SummonerMatchQuery, IPC_SUMMONER_MATCH_PATH,
+    IPC_SUMMONER_MATCH_PATH, SummonerMatchQuery, r#pub::IpcPublisher, sub::IpcSubscriber,
 };
 
 #[tokio::test]
@@ -11,8 +11,7 @@ async fn test_pub_sub() {
     let sent_message = original_message.clone();
     let subscriber_task = tokio::task::spawn(async move {
         let subscriber = IpcSubscriber::<SummonerMatchQuery>::new(IPC_SUMMONER_MATCH_PATH).unwrap();
-        let message = subscriber.recv().await.unwrap();
-        message
+        subscriber.recv().await.unwrap()
     });
     let publisher_task = tokio::task::spawn(async move {
         let publisher = IpcPublisher::<SummonerMatchQuery>::new(IPC_SUMMONER_MATCH_PATH).unwrap();

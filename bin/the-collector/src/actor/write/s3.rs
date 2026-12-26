@@ -66,8 +66,8 @@ mod tests {
     use super::*;
     use opendal::services::Memory;
     use rstest::{fixture, rstest};
-    use serde::ser::{Error, SerializeStruct};
     use serde::Serializer;
+    use serde::ser::{Error, SerializeStruct};
 
     #[derive(Clone)]
     struct TestData {

@@ -24,10 +24,10 @@ use the_collector_db::repo::summoner::SummonerRepository;
 use the_collector_db::repo::summoner_match::SummonerMatchRepository;
 
 use chrono::TimeDelta;
-use governor::clock::{Clock, DefaultClock};
 use governor::DefaultKeyedRateLimiter;
-use poise::serenity_prelude::UserId;
+use governor::clock::{Clock, DefaultClock};
 use poise::Context;
+use poise::serenity_prelude::UserId;
 use riven::RiotApi;
 use tokio::sync::Mutex;
 
