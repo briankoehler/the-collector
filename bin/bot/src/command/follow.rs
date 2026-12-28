@@ -54,11 +54,10 @@ pub async fn follow(
     ctx.data()
         .data_repo
         .summoner_repo
-        .insert(&model::Summoner {
+        .insert(&model::NewSummoner {
             puuid: account.puuid.clone(),
             game_name: account.game_name.context("No game name found")?,
             tag: account.tag_line.context("No tag line found")?,
-            create_time: chrono::Utc::now(),
         })
         .await?;
     ctx.data()

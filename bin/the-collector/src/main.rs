@@ -4,6 +4,7 @@ use crate::actor::fetch::match_data::MatchFetcher;
 use crate::actor::fetch::match_ids::{GetMatchIdsQuery, MatchIdsFetcher};
 use crate::actor::fetch::timeline::TimelineFetcher;
 use crate::actor::filter::match_ids::NewMatchIdsFilter;
+use crate::actor::transform::account_refresh::AccountRefresher;
 use crate::actor::write::account::SummonerDbWriter;
 use crate::actor::write::ipc::IpcWriter;
 use crate::actor::write::match_data::MatchDbWriter;
@@ -59,6 +60,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Account pipeline
     let account_fetcher = AccountFetcher::new(riot_api.clone()).spawn();
+    let account_refresher = AccountRefresher::new(summoner_repo.clone()).spawn();
     let summoner_writer = SummonerDbWriter::new(summoner_repo.clone()).spawn();
 
     // Match pipeline
@@ -78,8 +80,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Wiring
     account_fetcher.pipe_to(&summoner_writer)?;
+    account_refresher.pipe_each_to(&summoner_writer)?;
     match_ids_fetcher.pipe_to(&new_ids_filter)?;
     match_fetcher.pipe_to(&match_writer)?;
+    match_fetcher.pipe_to(&account_refresher)?;
     match_writer.pipe_to(&summoner_match_ipc_writer)?;
     new_ids_filter.pipe_each_to(&match_fetcher)?;
 

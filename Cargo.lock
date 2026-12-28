@@ -1996,6 +1996,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "model-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "sqlx",
+ "syn 2.0.93",
+]
+
+[[package]]
 name = "native-tls"
 version = "0.2.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4121,6 +4132,7 @@ name = "the-collector-db"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "model-derive",
  "rstest",
  "serde",
  "serde_json",

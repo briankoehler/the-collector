@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT * FROM summoner WHERE game_name = $1 AND tag = $2",
+  "query": "SELECT puuid, game_name, tag, create_time FROM summoner",
   "describe": {
     "columns": [
       {
@@ -25,10 +25,7 @@
       }
     ],
     "parameters": {
-      "Left": [
-        "Text",
-        "Text"
-      ]
+      "Left": []
     },
     "nullable": [
       false,
@@ -37,5 +34,5 @@
       false
     ]
   },
-  "hash": "dbdd173455e95227406a59a9731ac5b85065be46a21519e4e68db84e0691c6e1"
+  "hash": "fd35a1c822378b6afb8321d98870ef5a9deffd5ec0f57e5cb9443298bb97c44a"
 }

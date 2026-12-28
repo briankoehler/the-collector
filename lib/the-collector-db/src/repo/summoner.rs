@@ -18,7 +18,7 @@ impl SummonerRepository {
     pub async fn get(&self, puuid: impl AsRef<str>) -> Result<Option<model::Summoner>, Error> {
         sqlx::query_as!(
             model::Summoner,
-            "SELECT * FROM summoner WHERE puuid = $1",
+            "SELECT puuid, game_name, tag, create_time FROM summoner WHERE puuid = $1",
             puuid.as_ref(),
         )
         .fetch_optional(&self.pool)
@@ -28,10 +28,13 @@ impl SummonerRepository {
 
     /// Get all summoners from the database.
     pub async fn get_all(&self) -> Result<Vec<model::Summoner>, Error> {
-        sqlx::query_as!(model::Summoner, "SELECT * FROM summoner")
-            .fetch_all(&self.pool)
-            .await
-            .map_err(Error::SqlxError)
+        sqlx::query_as!(
+            model::Summoner,
+            "SELECT puuid, game_name, tag, create_time FROM summoner"
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(Error::SqlxError)
     }
 
     /// Get a summoner by name and tag line.
@@ -42,7 +45,7 @@ impl SummonerRepository {
     ) -> Result<Option<model::Summoner>, Error> {
         sqlx::query_as!(
             model::Summoner,
-            "SELECT * FROM summoner WHERE game_name = $1 AND tag = $2",
+            "SELECT puuid, game_name, tag, create_time FROM summoner WHERE game_name = $1 AND tag = $2",
             name.as_ref(),
             tag.as_ref(),
         )
@@ -52,15 +55,35 @@ impl SummonerRepository {
     }
 
     /// Insert a summoner. On conflict, does nothing.
-    pub async fn insert(&self, summoner: &model::Summoner) -> Result<QueryResult, Error> {
+    pub async fn insert(&self, summoner: &model::NewSummoner) -> Result<QueryResult, Error> {
         sqlx::query!(
-            "INSERT INTO summoner (puuid, game_name, tag, create_time)
-            VALUES ($1, $2, $3, $4)
+            "INSERT INTO summoner (puuid, game_name, tag)
+            VALUES ($1, $2, $3)
             ON CONFLICT DO NOTHING",
             summoner.puuid,
             summoner.game_name,
             summoner.tag,
-            summoner.create_time,
+        )
+        .execute(&self.pool)
+        .await
+        .map(Into::into)
+        .map_err(Error::SqlxError)
+    }
+
+    /// Upsert a summoner.
+    pub async fn upsert(&self, summoner: &model::NewSummoner) -> Result<QueryResult, Error> {
+        sqlx::query!(
+            "
+            INSERT INTO summoner (puuid, game_name, tag)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (puuid)
+            DO UPDATE SET
+                game_name = EXCLUDED.game_name,
+                tag = EXCLUDED.tag
+            ",
+            summoner.puuid,
+            summoner.game_name,
+            summoner.tag,
         )
         .execute(&self.pool)
         .await

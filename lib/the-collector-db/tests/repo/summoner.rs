@@ -145,11 +145,10 @@ mod insert {
     ) {
         let pool = connect(pool_options, connect_options).await;
 
-        let summoner = model::Summoner {
+        let summoner = model::NewSummoner {
             puuid: "123abc".into(),
             game_name: "SomeRandomPlayer".into(),
             tag: "NA1".into(),
-            create_time: DateTime::UNIX_EPOCH,
         };
 
         let before = query_for(&pool, &summoner.puuid).await;
@@ -169,32 +168,98 @@ mod insert {
     ) {
         let pool = connect(pool_options, connect_options).await;
 
-        let summoner = model::Summoner {
+        let summoner = model::NewSummoner {
             puuid: "123abc".into(),
             game_name: "SomeRandomPlayer".into(),
             tag: "NA1".into(),
-            create_time: DateTime::UNIX_EPOCH,
         };
 
         let repo = SummonerRepository::new(pool.clone());
         repo.insert(&summoner).await.expect("Successful insertion");
 
         let existing = query_for(&pool, &summoner.puuid).await;
-        assert_eq!(existing.as_ref(), Some(&summoner));
+        assert_eq!(existing.as_ref().expect("Should exist"), &summoner);
 
-        let new_summoner = model::Summoner {
+        let new_summoner = model::NewSummoner {
+            puuid: "123abc".into(),
+            game_name: "SomeNewRandomPlayer".into(),
+            tag: "NA3".into(),
+        };
+
+        let result = repo.insert(&new_summoner).await;
+        assert!(result.is_ok());
+        let new = query_for(&pool, &new_summoner.puuid).await;
+        assert_ne!(new.expect("Should exist"), new_summoner);
+        let existing = query_for(&pool, &summoner.puuid).await;
+        assert_eq!(existing.expect("Should exist"), summoner);
+    }
+}
+
+mod upsert {
+    use super::*;
+
+    #[sqlx::test]
+    async fn test_upsert_inserts_when_none(
+        pool_options: PoolOptions<Postgres>,
+        connect_options: PgConnectOptions,
+    ) {
+        let pool = connect(pool_options, connect_options).await;
+
+        let summoner = model::NewSummoner {
+            puuid: "123abc".into(),
+            game_name: "SomeRandomPlayer".into(),
+            tag: "NA1".into(),
+        };
+
+        let before = query_for(&pool, &summoner.puuid).await;
+        assert!(before.is_none());
+
+        let repo = SummonerRepository::new(pool.clone());
+        repo.upsert(&summoner).await.expect("Successful insertion");
+
+        let after = query_for(&pool, &summoner.puuid).await;
+        assert!(after.is_some());
+    }
+
+    #[sqlx::test]
+    async fn test_upsert_updates_when_existing(
+        pool_options: PoolOptions<Postgres>,
+        connect_options: PgConnectOptions,
+    ) {
+        let pool = connect(pool_options, connect_options).await;
+
+        let original_summoner = model::Summoner {
             puuid: "123abc".into(),
             game_name: "SomeNewRandomPlayer".into(),
             tag: "NA3".into(),
             create_time: DateTime::UNIX_EPOCH,
         };
 
-        let result = repo.insert(&new_summoner).await;
-        assert!(result.is_ok());
-        let new = query_for(&pool, &new_summoner.puuid).await;
-        assert_ne!(new, Some(new_summoner));
-        let existing = query_for(&pool, &summoner.puuid).await;
-        assert_eq!(existing, Some(summoner));
+        seed_summoners(&pool, [&original_summoner]).await;
+
+        let original = query_for(&pool, &original_summoner.puuid).await;
+        assert_eq!(original.expect("Should exist"), original_summoner);
+
+        let new_summoner = model::NewSummoner {
+            puuid: "123abc".into(),
+            game_name: "SomeRandomPlayer".into(),
+            tag: "NA1".into(),
+        };
+
+        let repo = SummonerRepository::new(pool.clone());
+        repo.upsert(&new_summoner)
+            .await
+            .expect("Successful insertion");
+
+        let after = query_for(&pool, &new_summoner.puuid).await;
+        assert_eq!(
+            after,
+            Some(model::Summoner {
+                game_name: new_summoner.game_name,
+                tag: new_summoner.tag,
+                ..original_summoner
+            })
+        )
     }
 }
 

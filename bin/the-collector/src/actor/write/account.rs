@@ -39,14 +39,13 @@ impl Actor for SummonerDbWriter {
             .with_context(|| format!("Failed to get tag line for {puuid}"))?;
 
         self.summoner_repo
-            .insert(&model::Summoner {
+            .upsert(&model::NewSummoner {
                 puuid,
                 game_name,
                 tag,
-                create_time: chrono::Utc::now(),
             })
             .await
-            .context("Failed to insert summoner to database")?;
+            .context("Failed to upsert summoner to database")?;
 
         Ok(())
     }

@@ -5,6 +5,7 @@ use tracing::error;
 
 pub mod fetch;
 pub mod filter;
+pub mod transform;
 pub mod write;
 
 type Sink<T> = Box<dyn FnMut(&T) -> bool + Send>;

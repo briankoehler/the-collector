@@ -1,19 +1,21 @@
+use model_derive::New;
 use serde::{Deserialize, Serialize};
 use sqlx::prelude::FromRow;
 use sqlx::types::chrono::{DateTime, Utc};
+
+#[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq, New)]
+pub struct Summoner {
+    pub puuid: String,
+    pub game_name: String,
+    pub tag: String,
+    #[new(skip)]
+    pub create_time: DateTime<Utc>,
+}
 
 #[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Guild {
     pub id: i64,
     pub channel_id: Option<i64>,
-}
-
-#[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq)]
-pub struct Summoner {
-    pub puuid: String,
-    pub game_name: String,
-    pub tag: String,
-    pub create_time: DateTime<Utc>,
 }
 
 #[derive(Debug, FromRow, Serialize, Deserialize, PartialEq, Eq, Hash)]

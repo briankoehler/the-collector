@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO summoner (puuid, game_name, tag)\n            VALUES ($1, $2, $3)\n            ON CONFLICT (puuid)\n            DO UPDATE SET\n                game_name = EXCLUDED.game_name,\n                tag = EXCLUDED.tag\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7ed70ba91d634d3919c2c91a010265b8bc6b06dc3dd5c89f86bb288e00b10eab"
+}
